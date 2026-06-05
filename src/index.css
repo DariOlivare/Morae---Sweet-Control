@@ -1,0 +1,67 @@
+/* [FILE]: src/index.css
+   [ROLE]: Hoja de Estilos de Control e Inyección del Motor de Diseño y Marca Morae
+   [MODIFIED]: Normalización Estética y variables nativas por [/FRONTEND]
+*/
+/**
+ * SWEET CONTROL - CORE ARCHITECT
+ * ------------------------------------------------------------
+ * 🔐 NOTA BACKEND: [INACTIVO - ROL FRONTEND]
+ * ✨ NOTA FRONTEND (Review): Inyectamos las variables de identidad corporativa de Morae
+ * como base del sistema. Reemplazamos la paleta genérica para dotar a la UI de 
+ * profundidad, lujo silencioso y calidez.
+ * ------------------------------------------------------------
+ */
+
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    /* Identidad Morae Premium */
+    --color-champagne: #f9f6f0;
+    --color-vino: #4a1521;
+    --color-terracota: #c18276;
+    --color-blanco: #ffffff;
+    --color-espresso: #2A1B14;
+    --color-ivory: #FDFBF7;
+    
+    /* Superficies y Bordes */
+    --surface-primary: var(--color-champagne);
+    --surface-panel: var(--color-blanco);
+    --text-primary: var(--color-vino);
+    --text-muted: #8C6D73; 
+    --border-soft: rgba(193, 130, 118, 0.2); 
+  }
+
+  body {
+    @apply bg-[var(--surface-primary)] text-[var(--text-primary)] antialiased selection:bg-[#c18276] selection:text-white font-sans;
+  }
+
+  /* Jerarquía Cognitiva */
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Playfair Display', 'Cormorant Garamond', serif;
+    @apply tracking-wide;
+  }
+}
+
+@layer utilities {
+  .glass-panel {
+    @apply bg-white/80 backdrop-blur-md border border-[var(--border-soft)] shadow-sm;
+  }
+  
+  /* border-radius controlado (12px) per manual */
+.btn-premium {
+    @apply bg-[var(--color-vino)] text-white font-medium rounded-xl transition-all duration-300 hover:bg-[var(--color-espresso)] hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20%       { transform: translateX(-6px); }
+    40%       { transform: translateX(6px); }
+    60%       { transform: translateX(-4px); }
+    80%       { transform: translateX(4px); }
+  }
+  .animate-shake {
+    animation: shake 0.4s ease-in-out;
+  }
+}
+/* [END OF MODIFICATION]: Sistema cromático Morae inyectado en la capa base. */

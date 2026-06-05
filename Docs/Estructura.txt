@@ -1,0 +1,41 @@
+.
+├── GEMINI.md
+├── README.md
+├── desktop.ini
+├── eslint.config.js
+├── index.html
+├── package-lock.json
+├── package.json
+├── postcss.config.js
+├── public
+│   ├── favicon.svg
+│   └── icons.svg
+├── src
+│   ├── App.css
+│   ├── App.jsx
+│   ├── assets
+│   │   ├── hero.png
+│   │   ├── react.svg
+│   │   └── vite.svg
+│   ├── backend
+│   │   └── supabaseClient.js
+│   ├── components
+│   │   └── Layout
+│   │       └── DashboardLayout.jsx
+│   ├── context
+│   │   └── AuthContext.jsx
+│   ├── hooks
+│   │   ├── useAuth.js
+│   │   └── useInactividad.js
+│   ├── index.css
+│   ├── main.jsx
+│   ├── pages
+│   │   ├── Insumos.jsx
+│   │   ├── InsumosPanel.jsx
+│   │   └── Login.jsx
+│   └── services
+│       └── insumosService.js
+├── tailwind.config.js
+└── vite.config.js
+
+11 directories, 28 files
