@@ -1,16 +1,33 @@
-# React + Vite
+MÓDULOS COMPLETADOS:
+- M01: Autenticación & Login — auditado y seguro
+- M02: Shell de Navegación — sidebar colapsable, roles RBAC
+- M03: Almacén de Insumos — CRUD, alertas 30d, historial, anti-typos
+- M04: Recetario Maestro — wizard 4 etapas, simulador, margen de ganancia
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+ARQUITECTURA:
+- Migración a estructura feature-based (features/auth, almacen, recetario)
+- Sistema de notificaciones Toast con Portal
+- ModalConfirmacion genérico reutilizable
+- Tokens CSS Morae centralizados
 
-Currently, two official plugins are available:
+SEGURIDAD:
+- RLS activo en 6 tablas
+- RPCs con SECURITY DEFINER + check de rol interno
+- Race condition TOKEN_REFRESHED corregida
+- Soft-delete invisible en lecturas
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+DEUDA TÉCNICA CERRADA:
+- DT-04: Insumos.jsx modularizado (1342 → 130 líneas)
+- DT-05: window.confirm eliminado
+- DT-06: InsumosPanel.jsx eliminado
+- DT-07: Políticas SELECT fantasma eliminadas
+- DT-08: M04 wizard completado
+- DT-09: Re-exports obsoletos src/hooks/ eliminados
+- DT-11: Google Fonts + display=swap
+- BK-01: recetasService migrado sessionStorage → localStorage
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+BACKEND:
+- simular_escala_receta creada
+- actualizar_metadatos_receta creada
+- dar_de_baja_insumo creada
+- Vocabulario de roles unificado: admin/operador/visor"
