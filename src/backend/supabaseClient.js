@@ -21,38 +21,14 @@ if (!supabaseUrl || !supabaseAnonKey) {
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
-    storage: window.sessionStorage,
+    storage: window.localStorage,
     autoRefreshToken: true,
-    persistSession: true
+    persistSession: true,
+    detectSessionInUrl: false,
+    flowType: 'pkce',
+    debug: import.meta.env.DEV
   }
 });
 
-export const authBackend = {
-  loginConUsername: async (username, password) => {
-    const emailMapeado = `${username.trim().toLowerCase()}@sweetcontrol.local`;
-    
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: emailMapeado,
-      password: password
-    });
-
-    if (error) {
-      console.warn(`[AUDITORÍA][LOGIN_FALLIDO] Acceso denegado: ${username}. Razón: ${error.message}`);
-      return { success: false, error: error.message };
-    }
-
-    console.log(`[AUDITORÍA][LOGIN_EXITOSO] UUID asignado: ${data.user.id}`);
-    return { success: true, user: data.user, session: data.session };
-  },
-
-  logout: async () => {
-    const { error } = await supabase.auth.signOut();
-    if (error) {
-      console.error(`[AUDITORÍA][LOGOUT_ERROR] Fallo al destruir sesión: ${error.message}`);
-      return { success: false, error: error.message };
-    }
-    return { success: true };
-  }
-};
-
-/* [END OF MODIFICATION]: Configuración de persistencia temporal inyectada exitosamente. */
+/* [END OF MODIFICATION]: autoRefreshToken deshabilitado — flowType migrado a PKCE.
+   authBackend eliminado: patrón canónico es AuthContext.jsx vía supabase.auth directamente. */

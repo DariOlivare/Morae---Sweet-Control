@@ -1,0 +1,52 @@
+/* [FILE]: src/shared/tokens.css
+   [ROLE_STATE]: /FRONTEND
+   [SKILL_ACTIVO]: Ninguno
+*/
+/**
+ * @module shared/tokens
+ * @description Tokens de diseño de la identidad Morae.
+ * Fuente única de verdad para colores, tipografía y superficies.
+ *
+ * USO EN COMPONENTES JSX:
+ *   className="bg-[var(--morae-vino)]"
+ *   style={{ color: 'var(--morae-terracota)' }}
+ */
+:root {
+  /* ── Paleta base ── */
+  --morae-vino:          #4A1521;
+  --morae-vino-hover:    #5C1F2E;
+  --morae-terracota:     #C18276;
+  --morae-champagne:     #F9F6F0;
+  --morae-ivory:         #FDFBF7;
+  --morae-espresso:      #2A1B14;
+
+  /* ── Superficies semánticas ── */
+  --morae-surface-page:  var(--morae-champagne);
+  --morae-surface-card:  #FFFFFF;
+  --morae-surface-input: var(--morae-champagne);
+
+  /* ── Texto ── */
+  --morae-text-primary:  var(--morae-vino);
+  --morae-text-muted:    #8C6D73;
+  --morae-text-soft:     rgba(74, 21, 33, 0.6);
+
+  /* ── Bordes ── */
+  --morae-border-soft:   rgba(193, 130, 118, 0.2);
+  --morae-border-hover:  rgba(193, 130, 118, 0.4);
+
+  /* ── Estados de feedback ── */
+  --morae-success-bg:    #F0FDF4;
+  --morae-success-text:  #166534;
+  --morae-success-border:#BBF7D0;
+  --morae-error-bg:      #FFF1F2;
+  --morae-error-text:    #9F1239;
+  --morae-error-border:  #FECDD3;
+  --morae-warning-bg:    #FFFBEB;
+  --morae-warning-text:  #92400E;
+  --morae-warning-border:#FDE68A;
+
+  /* ── Tipografía ── */
+  --morae-font-serif:    'Playfair Display', 'Cormorant Garamond', serif;
+  --morae-font-sans:     'Inter', system-ui, sans-serif;
+}
+/* [END OF MODIFICATION]: Tokens Morae — fuente única de verdad */

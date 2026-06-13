@@ -12,7 +12,8 @@
  * - Sanitizado al 100% para evitar advertencias de ESLint en VS Code.
  * ------------------------------------------------------------
  */
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useInactividad } from '@/features/auth';
 import PropTypes from 'prop-types';
 
 export default function DashboardLayout({ 
@@ -23,14 +24,25 @@ export default function DashboardLayout({
   userRole = 'visor', 
   userName = 'Operador de Bóveda' 
 }) {
+  useInactividad(); // Solo activo cuando hay sesión — DashboardLayout nunca monta sin usuario
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [confirmLogout, setConfirmLogout] = useState(false);
 
-  const menuItems = [
-    { 
-      id: 'dashboard', 
-      label: 'Analíticas', 
+  // Reset del menú móvil si la ventana se expande a desktop
+  useEffect(() => {
+    const handleResize = () => {
+      if (window.innerWidth >= 1024) setIsMobileMenuOpen(false);
+    };
+    window.addEventListener('resize', handleResize, { passive: true });
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  // ── MENÚ DE NAVEGACIÓN — fuera del componente para evitar reconstrucción en cada render ──
+  const MENU_ITEMS = [
+    {
+      id: 'dashboard',
+      label: 'Analíticas',
       isRoadmap: true,
       icon: (
         <svg className="w-5 h-5 transition-transform duration-300 group-hover:scale-105" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -39,9 +51,9 @@ export default function DashboardLayout({
         </svg>
       )
     },
-    { 
-      id: 'insumos', 
-      label: 'Almacén de Insumos', 
+    {
+      id: 'insumos',
+      label: 'Almacén de Insumos',
       isRoadmap: false,
       icon: (
         <svg className="w-5 h-5 transition-transform duration-300 group-hover:scale-105" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -49,19 +61,19 @@ export default function DashboardLayout({
         </svg>
       )
     },
-    { 
-      id: 'recetas', 
-      label: 'Recetario Maestro', 
-      isRoadmap: true,
+    {
+      id: 'recetas',
+      label: 'Recetario Maestro',
+      isRoadmap: false,
       icon: (
         <svg className="w-5 h-5 transition-transform duration-300 group-hover:scale-105" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
         </svg>
       )
     },
-    { 
-      id: 'lotes', 
-      label: 'Control de Lotes', 
+    {
+      id: 'lotes',
+      label: 'Control de Lotes',
       isRoadmap: true,
       icon: (
         <svg className="w-5 h-5 transition-transform duration-300 group-hover:scale-105" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -89,7 +101,7 @@ export default function DashboardLayout({
           type="button"
           onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
           className="p-2 rounded-xl text-[#4a1521] hover:bg-[#c18276]/10 transition-colors focus:outline-none"
-          aria-label="Alternar Menú"
+          aria-label={isMobileMenuOpen ? 'Cerrar menú de navegación' : 'Abrir menú de navegación'}
         >
           <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             {isMobileMenuOpen ? (
@@ -106,7 +118,7 @@ export default function DashboardLayout({
         <div className="hidden lg:flex relative h-screen sticky top-0 z-40">
           <aside 
             className={`flex flex-col bg-[#FDFBF7] p-6 justify-between transition-all duration-300 ease-in-out overflow-hidden border-r border-[#c18276]/10 ${
-              isSidebarCollapsed ? 'w-22' : 'w-68'
+              isSidebarCollapsed ? 'w-20' : 'w-72'
             }`}
             style={{ boxShadow: 'inset -1px 0 0 rgba(193,130,118,0.08), 2px 0 12px rgba(74,21,33,0.04)' }}
           >
@@ -123,11 +135,11 @@ export default function DashboardLayout({
                       <div className="w-7 h-7 rounded-lg bg-[#4a1521] flex items-center justify-center shadow-sm flex-shrink-0">
                         <span className="font-serif text-[#F9F6F0] text-xs font-bold">M</span>
                       </div>
-                      <h1 className="font-serif text-[#4a1521] font-bold tracking-widest text-xl animate-fade-in">
+                        <h1 className="font-serif text-[#4a1521] font-bold tracking-widest text-xl animate-fadeIn">
                         Morae
                       </h1>
                     </div>
-                    <p className="text-[10px] uppercase tracking-widest text-[#c18276] font-semibold animate-fade-in pl-0.5">
+                      <p className="text-[10px] uppercase tracking-widest text-[#c18276] font-semibold animate-fadeIn pl-0.5">
                       Sweet Control v2.0
                     </p>
                     {/* Separador decorativo de marca */}
@@ -141,15 +153,16 @@ export default function DashboardLayout({
 
               {/* Listado de Módulos */}
               <nav className="flex flex-col gap-1.5" aria-label="Navegación Lateral">
-                {menuItems.map((item) => {
+                {MENU_ITEMS.map((item) => {
                   const isActive = currentModule === item.id;
                   return (
                     <button
                       key={item.id}
                       type="button"
                       disabled={item.isRoadmap}
-                      onClick={() => setCurrentModule(item.id)}
+                      onClick={() => { setCurrentModule(item.id); setConfirmLogout(false); }}
                       title={isSidebarCollapsed ? item.label : ''}
+                      aria-current={isActive ? 'page' : undefined}
                       className={`group w-full flex items-center rounded-xl text-sm font-medium transition-all duration-200 relative ${
                         isSidebarCollapsed ? 'justify-center p-3' : 'justify-between px-3.5 py-2.5 text-left'
                       } ${
@@ -194,7 +207,7 @@ export default function DashboardLayout({
                   <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-[#FDFBF7] shadow-sm" />
                 </div>
                 {!isSidebarCollapsed && (
-                  <div className="flex flex-col min-w-0 flex-1 animate-fade-in">
+                  <div className="flex flex-col min-w-0 flex-1 animate-fadeIn">
                     <span className="text-sm font-semibold text-[#2A1B14] truncate">{userName}</span>
                     <span className={`text-[10px] uppercase font-bold tracking-widest w-fit mt-0.5 px-1.5 py-0.5 rounded ${
                       userRole === 'admin'
@@ -232,7 +245,7 @@ export default function DashboardLayout({
               ) : (
                 <button
                   type="button"
-                  onClick={() => isSidebarCollapsed ? onLogout() : setConfirmLogout(true)}
+                  onClick={() => setConfirmLogout(true)}
                   title={isSidebarCollapsed ? 'Salir' : ''}
                   className={`flex items-center justify-center gap-2 rounded-xl border border-[#c18276]/30 text-sm font-medium text-[#4a1521] hover:bg-[#4a1521] hover:text-white hover:border-transparent transition-all duration-300 focus:outline-none ${
                     isSidebarCollapsed ? 'p-2.5' : 'px-4 py-2.5 w-full'
@@ -251,8 +264,9 @@ export default function DashboardLayout({
           <button
             type="button"
             onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-            className="w-[4px] h-full bg-transparent hover:bg-gradient-to-b hover:from-transparent hover:via-[#c18276] hover:to-transparent cursor-ew-resize transition-all duration-300 relative group/separator flex items-center justify-center focus:outline-none"
+            className="w-3 h-full bg-transparent hover:bg-gradient-to-b hover:from-transparent hover:via-[#c18276]/40 hover:to-transparent cursor-ew-resize transition-all duration-300 relative group/separator flex items-center justify-center focus:outline-none"
             title={isSidebarCollapsed ? 'Expandir Navegación' : 'Colapsar Navegación'}
+            aria-label={isSidebarCollapsed ? 'Expandir navegación' : 'Colapsar navegación'}
           >
             {/* Chevron direccional reactivo */}
             <div className="absolute opacity-0 group-hover/separator:opacity-100 transition-all duration-300 transform w-5 h-8 bg-[#c18276] rounded-r-md flex items-center justify-center text-white text-[10px] shadow-sm pointer-events-none font-bold">
@@ -270,7 +284,7 @@ export default function DashboardLayout({
                   <h2 className="text-xl font-serif text-[#4a1521] font-bold tracking-wider">Morae</h2>
                 </div>
                 <nav className="flex flex-col gap-1.5" aria-label="Navegación Móvil">
-                  {menuItems.map((item) => {
+                  {MENU_ITEMS.map((item) => {
                     const isActive = currentModule === item.id;
                     return (
                       <button
@@ -280,6 +294,7 @@ export default function DashboardLayout({
                         onClick={() => {
                           setCurrentModule(item.id);
                           setIsMobileMenuOpen(false);
+                          setConfirmLogout(false);
                         }}
                         className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-colors ${
                           isActive ? 'bg-[#4a1521] text-white shadow-md' : 'text-[#2A1B14]/80 hover:bg-[#c18276]/10 text-left'

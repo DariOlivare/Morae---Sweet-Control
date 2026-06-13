@@ -14,7 +14,7 @@
  * ------------------------------------------------------------
  */
 import { useState } from 'react';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth } from '@/features/auth';
 
 export default function Login() {
   const { login } = useAuth();
@@ -25,47 +25,73 @@ export default function Login() {
   const [errorMessage, setErrorMessage] = useState('');
   const [intentosFallidos, setIntentosFallidos] = useState(0);
   const [cooldownActivo, setCooldownActivo] = useState(false);
+  const [cooldownSegundos, setCooldownSegundos] = useState(0);
 
   const handleAuthSubmit = async (e) => {
-	e.preventDefault();
-    if (isLoading || cooldownActivo) return;
+    e.preventDefault();
+  if (isLoading || cooldownActivo) return;
 
-    const errorValidacion = validarCredenciales();
-    if (errorValidacion) {
-      setErrorMessage(errorValidacion);
-      return;
+  const errorValidacion = validarCredenciales();
+  if (errorValidacion) {
+    setErrorMessage(errorValidacion);
+    return;
+  }
+
+  console.log('[LOGIN SUBMIT] Iniciando login...', { username });
+
+  try {
+    setIsLoading(true);
+    setErrorMessage('');
+
+    await login(username.trim(), password);
+
+    console.log('[LOGIN SUBMIT] Login exitoso');
+    setErrorMessage('');
+
+  } catch (err) {
+    console.error('[LOGIN FAIL]', err.message || err);
+    
+    const nuevosIntentos = intentosFallidos + 1;
+    setIntentosFallidos(nuevosIntentos);
+
+    const mensajeError =
+      err.message === 'TIMEOUT'
+        ? 'La verificación tardó demasiado. Intenta nuevamente.'
+        : err.message === 'NETWORK_ERROR'
+        ? 'No se pudo conectar con el servidor. Verifica tu conexión.'
+        : nuevosIntentos >= 3
+        ? 'Múltiples intentos fallidos. Espera 5 segundos.'
+        : 'Credenciales no válidas. Verifique su usuario y contraseña.';
+
+    setErrorMessage(mensajeError);
+
+    if (nuevosIntentos >= 3) {
+      setCooldownActivo(true);
+      setCooldownSegundos(5);
+      const intervalo = setInterval(() => {
+        setCooldownSegundos(prev => {
+          if (prev <= 1) {
+            clearInterval(intervalo);
+            setCooldownActivo(false);
+            setIntentosFallidos(0);
+            setErrorMessage('');
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
     }
-
-	try {
-		setIsLoading(true);
-		setErrorMessage('');
-		await login(username.trim(), password);
-    } catch (err) {
-      console.error('Error en login:', err);
-      const nuevosIntentos = intentosFallidos + 1;
-      setIntentosFallidos(nuevosIntentos);
-      setErrorMessage(
-        nuevosIntentos >= 3
-          ? `Múltiples intentos fallidos. Espere 5 segundos antes de reintentar.`
-          : 'Credenciales no válidas. Verifique su usuario y contraseña.'
-      );
-      // Cooldown progresivo: 3s en 1er exceso, 5s en siguientes
-      if (nuevosIntentos >= 3) {
-        setCooldownActivo(true);
-        setTimeout(() => {
-          setCooldownActivo(false);
-          setIntentosFallidos(0);
-          setErrorMessage('');
-        }, 5000);
-      }
-    } finally {
-		setIsLoading(false);
-	}
-  };
-
+  } finally {
+    setIsLoading(false);
+  }
+};
   const validarCredenciales = () => {
     if (!username.trim() || !password.trim())
       return 'Por favor ingrese sus credenciales de acceso.';
+    if (username.includes('@'))
+      return 'Ingrese solo su nombre de usuario, sin el dominio (@).';
+    if (username.trim().length < 3)
+      return 'El nombre de usuario debe tener al menos 3 caracteres.';
     return null;
   };
 
@@ -122,11 +148,27 @@ export default function Login() {
             <div className="mb-4 relative group">
               {/* Resplandor orgánico detrás del isotipo */}
               <div className="absolute inset-0 bg-[#c18276]/10 rounded-full blur-md group-hover:scale-125 transition-transform duration-500"></div>
-              <svg className="relative w-14 h-14 text-[#4a1521]" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-                {/* Isotipo interno estilizado de la marca Morae */}
-                <path d="M50 15 C30 15, 20 35, 20 55 C20 75, 35 85, 50 85 C65 85, 80 75, 80 55 C80 35, 70 15, 50 15 Z" stroke="currentColor" strokeWidth="2.5" strokeMiterlimit="10"/>
-                <path d="M50 25 C40 25, 32 35, 32 50 C32 65, 40 75, 50 75 C60 75, 68 65, 68 50 C68 35, 60 25, 50 25 Z" stroke="#c18276" strokeWidth="1.5" strokeDasharray="1 3"/>
-                <path d="M50 38 L50 62 M38 50 L62 50" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+              <svg className="relative w-14 h-14" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                {/* Corona neoclásica — 6 pétalos finos + núcleo central Morae */}
+                {[0,60,120,180,240,300].map((deg, i) => {
+                  const rad = (deg * Math.PI) / 180;
+                  const x1 = 50 + 14 * Math.cos(rad);
+                  const y1 = 50 + 14 * Math.sin(rad);
+                  const x2 = 50 + 28 * Math.cos(rad);
+                  const y2 = 50 + 28 * Math.sin(rad);
+                  return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke="#4a1521" strokeWidth="1.8" strokeLinecap="round"/>;
+                })}
+                {/* Arco exterior neoclásico */}
+                <circle cx="50" cy="50" r="34" stroke="#4a1521" strokeWidth="1.5" strokeDasharray="3 4"/>
+                {/* Núcleo sólido */}
+                <circle cx="50" cy="50" r="10" fill="#4a1521"/>
+                {/* Punto central terracota */}
+                <circle cx="50" cy="50" r="3.5" fill="#c18276"/>
+                {/* Cuatro puntos cardinales en terracota */}
+                {[0,90,180,270].map((deg, i) => {
+                  const rad = (deg * Math.PI) / 180;
+                  return <circle key={i} cx={50 + 34 * Math.cos(rad)} cy={50 + 34 * Math.sin(rad)} r="2" fill="#c18276"/>;
+                })}
               </svg>
             </div>
             <h1 className="text-2xl font-serif tracking-widest text-[#4a1521] uppercase font-medium">
@@ -162,8 +204,12 @@ export default function Login() {
 				  onChange={(e) => { setUsername(e.target.value); if (errorMessage) setErrorMessage(''); }}
 				  className="w-full bg-white text-sm px-4 py-3 rounded-xl border border-[#c18276]/30 text-[#2A1B14] placeholder-[#2A1B14]/25 focus:outline-none focus:ring-1 focus:ring-[#4a1521] focus:border-[#4a1521] focus:shadow-sm hover:border-[#c18276]/60 transition-all duration-300"
                 />
-                <span className="absolute right-3.5 top-3.5 text-xs opacity-30 select-none">🔑</span>
-              </div>
+                <span className="absolute right-3.5 top-3.5 opacity-25 select-none pointer-events-none">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4a1521" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                    <circle cx="12" cy="7" r="4"/>
+                  </svg>
+                </span>              </div>
             </div>
 
             <div>
@@ -231,7 +277,7 @@ export default function Login() {
                 </>
               ) : (
                 <span className="relative z-10">
-                  {cooldownActivo ? 'Espere un momento...' : 'Ingresar a la Bóveda'}
+                  {cooldownActivo ? `Espere ${cooldownSegundos}s...` : 'Ingresando al recetario'}
                 </span>
               )}
             </button>

@@ -1,0 +1,98 @@
+.
+├── desktop.ini
+├── Docs
+│   ├── Brief_Diseno_Web_Morae.pdf
+│   ├── ESTADO - Refactorización arquitectural 2.md
+│   ├── ESTADO - Refactorización arquitectural 3.md
+│   ├── ESTADO - Refactorización arquitectural.md
+│   ├── Estructura.txt
+│   ├── Manual de Identidad Morae.pdf
+│   ├── Manual_Morae.md
+│   ├── MODULE_M01_AUTH
+│   ├── MODULE_M02_NAV
+│   └── MODULE_M03_INSUMOS
+├── eslint.config.js
+├── Estructura.txt
+├── index.html
+├── package-lock.json
+├── package.json
+├── postcss.config.js
+├── public
+│   ├── favicon.svg
+│   └── icons.svg
+├── README.md
+├── src
+│   ├── App.css
+│   ├── App.jsx
+│   ├── assets
+│   │   ├── hero.png
+│   │   ├── react.svg
+│   │   └── vite.svg
+│   ├── backend
+│   │   └── supabaseClient.js
+│   ├── components
+│   │   └── Layout
+│   │       └── DashboardLayout.jsx
+│   ├── context
+│   │   └── AuthContext.jsx
+│   ├── features
+│   │   ├── almacen
+│   │   │   ├── components
+│   │   │   │   ├── HistorialModal.jsx
+│   │   │   │   ├── InsumoCard.jsx
+│   │   │   │   ├── InsumoFormAccordion.jsx
+│   │   │   │   └── RevisionModal.jsx
+│   │   │   ├── constants.js
+│   │   │   ├── hooks
+│   │   │   │   ├── useInsumoForm.js
+│   │   │   │   └── useInsumos.js
+│   │   │   ├── index.js
+│   │   │   └── services
+│   │   ├── auth
+│   │   │   ├── components
+│   │   │   ├── constants.js
+│   │   │   ├── hooks
+│   │   │   │   ├── useAuth.js
+│   │   │   │   └── useInactividad.js
+│   │   │   ├── index.js
+│   │   │   └── services
+│   │   │       └── authService.js
+│   │   └── recetario
+│   │       ├── components
+│   │       │   ├── RecetaCard.jsx
+│   │       │   ├── SimularModal.jsx
+│   │       │   └── WizardDrawer.jsx
+│   │       ├── constants.js
+│   │       ├── hooks
+│   │       │   ├── useRecetas.js
+│   │       │   ├── useRecetaWizard.js
+│   │       │   └── useSimulador.js
+│   │       ├── index.js
+│   │       └── services
+│   ├── hooks
+│   │   ├── useAuth.js
+│   │   └── useInactividad.js
+│   ├── index.css
+│   ├── layout
+│   ├── main.jsx
+│   ├── pages
+│   │   ├── Insumos.jsx
+│   │   ├── InsumosPanel.jsx
+│   │   ├── Login.jsx
+│   │   └── Recetas.jsx
+│   ├── services
+│   │   ├── insumosService.js
+│   │   └── recetasService.js
+│   └── shared
+│       ├── components
+│       │   ├── Modal
+│       │   ├── ModalConfirmacion
+│       │   │   ├── index.js
+│       │   │   └── ModalConfirmacion.jsx
+│       │   └── Toast
+│       │       ├── index.js
+│       │       ├── Toast.jsx
+│       │       └── ToastProvider.jsx
+│       └── tokens.css
+├── tailwind.config.js
+└── vite.config.js

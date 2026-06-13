@@ -12,24 +12,23 @@
  * ------------------------------------------------------------
  */
 import { useState, useEffect } from 'react';
-import { useAuth } from './hooks/useAuth';
-import { useInactividad } from './hooks/useInactividad';
+import { useAuth } from '@/features/auth';
+
 import DashboardLayout from './components/Layout/DashboardLayout';
 import Insumos from './pages/Insumos';
 import Login from './pages/Login';
+import Recetas from './pages/Recetas';
 
 export default function App() {
   const { user, loading, logout } = useAuth();
   const [currentModule, setCurrentModule] = useState('insumos');
-  // [DT-01 RESUELTO] Cierre automático por 30 min de inactividad
-  useInactividad();
 
   // Asegurar reset de scroll estético al transicionar entre módulos nobles
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [currentModule]);
 
-  // Pantalla de Carga Homologada (Neuromarketing: Generación de Calma Visual)
+  // Pantalla de Carga Homologada - Blindada contra HMR
   if (loading) {
     return (
       <div className="min-h-screen bg-[#f9f6f0] flex flex-col items-center justify-center relative overflow-hidden font-sans">
@@ -38,8 +37,12 @@ export default function App() {
           Morae
         </h1>
         <span className="text-[10px] tracking-[0.3em] text-[#c18276] uppercase mt-3 z-10 font-semibold animate-pulse">
-          Sincronizando Bóveda
+          Sincronizando
         </span>
+        {/* Barra de progreso sutil para feedback visual */}
+        <div className="mt-8 w-48 h-0.5 bg-[#c18276]/20 rounded overflow-hidden">
+          <div className="h-full w-1/3 bg-[#c18276] animate-[loading_1.8s_infinite_linear]" />
+        </div>
       </div>
     );
   }
@@ -53,6 +56,10 @@ export default function App() {
   const cleanRole = user.role || 'visor';
   const cleanName = user.nombre || user.username || 'Operador de Bóveda';
 
+  // DEBUG TEMPORAL — eliminar tras confirmar
+  console.log('[App] user.role:', user?.role);
+  console.log('[App] cleanRole:', cleanRole);
+
   return (
     <DashboardLayout
       currentModule={currentModule}
@@ -62,7 +69,9 @@ export default function App() {
       userName={cleanName}
     >
       {currentModule === 'insumos' ? (
-        <Insumos />
+          <Insumos userRole={cleanRole} />
+        ) : currentModule === 'recetas' ? (
+          <Recetas userRole={cleanRole} />
       ) : (
         /* Marcador de Posición Estilizado para Módulos en Desarrollo */
         <div className="bg-white/80 border border-[#c18276]/20 rounded-2xl p-12 text-center max-w-xl mx-auto shadow-sm mt-12 animate-fadeIn">

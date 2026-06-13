@@ -38,4 +38,8 @@ dist/
 # Archivos de sistema
 .DS_Store
 desktop.ini
-Thumbs.db.tmp.driveupload/
+Thumbs
+.db
+
+# Archivos temporales Google Drive
+.tmp.driveupload/
