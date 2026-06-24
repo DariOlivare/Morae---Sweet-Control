@@ -143,41 +143,39 @@ export default function Login() {
       <main className="relative z-10 w-full max-w-[440px] p-4 mx-auto animate-fadeIn">
         <div className="bg-[#FDFBF7]/85 backdrop-blur-xl border border-[#c18276]/25 rounded-2xl p-8 lg:p-10 shadow-[0_20px_50px_rgba(74,21,33,0.04)]">
           
-          {/* LOGO VECTORIAL PREMIUM (NATIVO E IMPECABLE) */}
-          <div className="flex flex-col items-center justify-center text-center mb-8">
-            <div className="mb-4 relative group">
-              {/* Resplandor orgánico detrás del isotipo */}
-              <div className="absolute inset-0 bg-[#c18276]/10 rounded-full blur-md group-hover:scale-125 transition-transform duration-500"></div>
-              <svg className="relative w-14 h-14" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-                {/* Corona neoclásica — 6 pétalos finos + núcleo central Morae */}
-                {[0,60,120,180,240,300].map((deg, i) => {
-                  const rad = (deg * Math.PI) / 180;
-                  const x1 = 50 + 14 * Math.cos(rad);
-                  const y1 = 50 + 14 * Math.sin(rad);
-                  const x2 = 50 + 28 * Math.cos(rad);
-                  const y2 = 50 + 28 * Math.sin(rad);
-                  return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke="#4a1521" strokeWidth="1.8" strokeLinecap="round"/>;
-                })}
-                {/* Arco exterior neoclásico */}
-                <circle cx="50" cy="50" r="34" stroke="#4a1521" strokeWidth="1.5" strokeDasharray="3 4"/>
-                {/* Núcleo sólido */}
-                <circle cx="50" cy="50" r="10" fill="#4a1521"/>
-                {/* Punto central terracota */}
-                <circle cx="50" cy="50" r="3.5" fill="#c18276"/>
-                {/* Cuatro puntos cardinales en terracota */}
-                {[0,90,180,270].map((deg, i) => {
-                  const rad = (deg * Math.PI) / 180;
-                  return <circle key={i} cx={50 + 34 * Math.cos(rad)} cy={50 + 34 * Math.sin(rad)} r="2" fill="#c18276"/>;
-                })}
-              </svg>
-            </div>
-            <h1 className="text-2xl font-serif tracking-widest text-[#4a1521] uppercase font-medium">
-              Morae
-            </h1>
-            <span className="text-[10px] uppercase tracking-[0.25em] text-[#c18276] font-medium mt-1">
-              Sweet Control System
-            </span>
-          </div>
+			{/* LOGO VECTORIAL PREMIUM (NATIVO E IMPECABLE) */}
+			<div className="flex flex-col items-center justify-center text-center mb-8">
+			  <div className="mb-4 relative group">
+				{/* Resplandor orgánico detrás del isotipo (Se conserva intacto) */}
+				<div className="absolute inset-0 bg-[#c18276]/10 rounded-full blur-md group-hover:scale-125 transition-transform duration-500"></div>
+				
+				{/* TU NUEVO SVG CON LAS CLASES Y ADAPTADO A JSX */}
+				<svg 
+				  className="relative w-14 h-14" 
+				  viewBox="0 0 200 200" 
+				  fill="none" 
+				  xmlns="http://www.w3.org/2000/svg"
+				>
+				  <g fill="none" stroke="#4A1521" strokeLinecap="round" strokeLinejoin="round">
+					{/* thin vitrine frame */}
+					<circle cx="100" cy="100" r="78" strokeWidth="1.1"/>
+					{/* stylized M: two tangent rounded arches sharing a center valley */}
+					<path 
+					  d="M 62 138 L 62 88 Q 62 66, 82 66 Q 100 66, 100 102 Q 100 66, 118 66 Q 138 66, 138 88 L 138 138" 
+					  strokeWidth="2.4"
+					/>
+					{/* small floral accent dot above the valley */}
+					<circle cx="100" cy="56" r="1.8" fill="#4A1521"/>
+				  </g>
+				</svg>
+			  </div>
+			  <h1 className="text-2xl font-serif tracking-widest text-[#4a1521] uppercase font-medium">
+				Morae
+			  </h1>
+			  <span className="text-[10px] uppercase tracking-[0.25em] text-[#c18276] font-medium mt-1">
+				Sweet Control System
+			  </span>
+			</div>
 
           {/* MENSAJE DE ERROR DEFENSIVO SANITIZADO */}
           {errorMessage && (

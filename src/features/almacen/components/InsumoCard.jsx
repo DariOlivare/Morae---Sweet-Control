@@ -1,27 +1,23 @@
 /* [FILE]: src/features/almacen/components/InsumoCard.jsx
    [ROLE_STATE]: /FRONTEND
-   [SKILL_ACTIVO]: Ninguno
+   [SKILL_ACTIVO]: UI-UX-PRO-MAX — Rediseño editorial Morae v3
 */
-/**
- * @module almacen/components/InsumoCard
- * @description Ficha visual individual de un insumo en el grid.
- * Muestra datos financieros, badge de alerta y acciones contextuales.
- */
-import { useState } from 'react';
+import { memo, useState } from 'react';
+import { Clock, Pencil, RefreshCw, Trash2 } from 'lucide-react';
 import { ModalConfirmacion } from '@/shared/components/ModalConfirmacion';
 
 /**
- * @param {object}   props
- * @param {object}   props.insumo         - Datos del insumo desde la RPC
- * @param {string}   props.userRole       - 'admin' | 'operador'
- * @param {boolean}  props.alerta         - true si supera DIAS_ALERTA_INACTIVIDAD
- * @param {boolean}  props.actionLoading
- * @param {Function} props.onEdit         - (insumo) => void
- * @param {Function} props.onHistorial    - (id, nombre) => void
- * @param {Function} props.onRevision     - (insumo) => void
- * @param {Function} props.onDelete       - (id, nombre) => void
+ * @param {object}  props
+ * @param {object}  props.insumo
+ * @param {string}  props.userRole
+ * @param {boolean} props.alerta
+ * @param {boolean} props.actionLoading
+ * @param {Function} props.onEdit
+ * @param {Function} props.onHistorial
+ * @param {Function} props.onRevision
+ * @param {Function} props.onDelete
  */
-export function InsumoCard({
+function InsumoCardBase({
   insumo,
   userRole,
   alerta,
@@ -32,120 +28,102 @@ export function InsumoCard({
   onDelete,
 }) {
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [imgError,    setImgError]    = useState(false);
 
-  const costoPorUnidad =
+  const costoUnitario =
     insumo.cantidad_comprada > 0
       ? insumo.costo_total / insumo.cantidad_comprada
       : 0;
 
+  const tieneImagen = insumo.imagen_url && !imgError;
+
   return (
     <>
-      <div
-        className={`group relative bg-white rounded-2xl border p-5 shadow-sm
-          hover:shadow-lg hover:-translate-y-1 transition-all duration-300
-          flex flex-col justify-between cursor-default
-          ${alerta
-            ? 'border-amber-200 hover:bg-amber-50/30 hover:border-amber-300'
-            : 'border-[#C18276]/15 hover:bg-[#FDF9F5] hover:border-[#C18276]/30'
-          }`}
-      >
-        {/* Badge de alerta */}
-        {alerta && (
-          <div
-            className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-amber-400
-              border-2 border-white flex items-center justify-center shadow-sm z-10"
-            title="Sin compra registrada en más de 30 días"
-          >
-            <span className="text-[9px] leading-none">⚠</span>
-          </div>
-        )}
+      <article className="group card-morae cursor-default morae-enter">
 
-        {/* Cabecera */}
-        <div>
-          <div className="flex items-start gap-3 mb-4">
-            <span className="text-2xl p-2.5 bg-[#F9F6F0] group-hover:bg-white rounded-xl
-              shadow-sm group-hover:scale-110 transition-all duration-300 flex-shrink-0">
-              {insumo.icono || '🍮'}
-            </span>
-            <div className="min-w-0 flex-1">
-              <h4 className="font-serif font-bold text-base text-[#4A1521] tracking-tight
-                leading-tight truncate">
-                {insumo.nombre}
-              </h4>
-              <span className="inline-block px-2 py-0.5 bg-[#C18276]/10 text-[#C18276]
-                rounded-md text-[10px] font-semibold mt-1 tracking-wide">
-                {insumo.categoria || 'Repostería'}
+        {/* ── Imagen / Placeholder ─────────────────────────── */}
+        <div className="relative overflow-hidden" style={{ aspectRatio: '4/3' }}>
+          {tieneImagen ? (
+            <img
+              src={insumo.imagen_url}
+              alt={insumo.nombre}
+              loading="lazy"
+              onError={() => setImgError(true)}
+              className="w-full h-full object-cover transition-transform duration-500
+                         group-hover:scale-[1.025] group-hover:saturate-[1.06]"
+            />
+          ) : (
+            <div
+              className="w-full h-full flex items-center justify-center"
+              style={{
+                background: alerta
+                  ? 'linear-gradient(135deg, #FEF3C7 0%, var(--morae-champagne) 100%)'
+                  : 'linear-gradient(135deg, var(--morae-secondary) 0%, var(--morae-champagne) 100%)',
+              }}
+            >
+              <span
+                className="text-5xl transition-transform duration-300 group-hover:scale-110"
+                style={{ opacity: 0.65 }}
+              >
+                {insumo.icono || '🍮'}
               </span>
             </div>
-          </div>
+          )}
 
-          {/* Datos financieros */}
-          <div className="grid grid-cols-2 gap-2 bg-[#F9F6F0]/50 group-hover:bg-[#F9F6F0]/80
-            p-3 rounded-xl border border-[#C18276]/5 transition-colors duration-300">
-            <div>
-              <p className="text-[9px] uppercase font-bold tracking-widest text-[#C18276]/70">Disponible</p>
-              <p className="text-xs font-bold text-[#4A1521] mt-0.5">
-                {insumo.cantidad_comprada} {insumo.unidad_medida}
-              </p>
-            </div>
-            <div>
-              <p className="text-[9px] uppercase font-bold tracking-widest text-[#C18276]/70">Inversión</p>
-              <p className="text-xs font-bold text-[#4A1521] mt-0.5">
-                ${insumo.costo_total.toLocaleString('es-CO', { maximumFractionDigits: 2 })}
-              </p>
-            </div>
-            <div className="col-span-2 pt-2 border-t border-[#C18276]/10 mt-1">
-              <p className="text-[9px] uppercase font-bold tracking-widest text-[#C18276]/70">Costo Unitario</p>
-              <p className="text-xs font-semibold text-[#4A1521] mt-0.5">
-                ${costoPorUnidad.toLocaleString('es-CO', { minimumFractionDigits: 4, maximumFractionDigits: 4 })} / {insumo.unidad_medida}
-              </p>
-            </div>
-          </div>
-        </div>
+          {/* Overlay hover sutil */}
+          <div
+            className="absolute inset-0 transition-colors duration-300 group-hover:bg-foreground/5"
+            style={{ backgroundColor: 'transparent' }}
+          />
 
-        {/* Acciones */}
-        <div className="flex justify-between items-center mt-4 pt-3 border-t border-[#C18276]/10
-          opacity-100 sm:opacity-0 sm:group-hover:opacity-100
-          translate-y-1 sm:group-hover:translate-y-0 transition-all duration-200">
+          {/* Badge alerta */}
+          {alerta && (
+            <span className="badge-morae-alert absolute left-3 top-3">
+              Revisar
+            </span>
+          )}
 
-          <button
-            type="button"
-            onClick={() => onHistorial(insumo.id, insumo.nombre)}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 text-[10px] font-semibold
-              text-[#C18276] hover:text-[#4A1521] hover:bg-[#C18276]/8 rounded-lg transition-all"
-            title="Ver historial de movimientos"
+          {/* Acciones en hover — aparecen sobre la imagen */}
+          <div
+            className="absolute inset-x-0 bottom-0 flex items-center justify-end gap-1 p-2
+                       opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+            style={{ background: 'linear-gradient(to top, rgba(42,27,20,0.35) 0%, transparent 100%)' }}
           >
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
-            </svg>
-            Historial
-          </button>
+            <button
+              type="button"
+              onClick={() => onHistorial(insumo.id, insumo.nombre)}
+              title="Historial"
+              className="p-2 rounded transition-colors"
+              style={{ color: 'rgba(255,255,255,0.85)' }}
+              onMouseEnter={e => e.currentTarget.style.color = '#fff'}
+              onMouseLeave={e => e.currentTarget.style.color = 'rgba(255,255,255,0.85)'}
+            >
+              <Clock size={14} strokeWidth={1.8} />
+            </button>
 
-          <div className="flex items-center gap-1.5">
             {alerta ? (
               <button
                 type="button"
                 onClick={() => onRevision(insumo)}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 text-[10px] font-semibold
-                  bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-lg
-                  transition-all text-amber-700"
-                title="Revisar estado del insumo"
+                title="Revisar"
+                className="p-2 rounded transition-colors"
+                style={{ color: 'rgba(255,255,255,0.85)' }}
+                onMouseEnter={e => e.currentTarget.style.color = '#fff'}
+                onMouseLeave={e => e.currentTarget.style.color = 'rgba(255,255,255,0.85)'}
               >
-                <span className="text-sm leading-none">🔄</span>
-                Revisar
+                <RefreshCw size={14} strokeWidth={1.8} />
               </button>
             ) : (
               <button
                 type="button"
                 onClick={() => onEdit(insumo)}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 text-[10px] font-semibold
-                  bg-[#F9F6F0] hover:bg-[#C18276]/10 rounded-lg transition-all text-[#4A1521]"
+                title="Editar"
+                className="p-2 rounded transition-colors"
+                style={{ color: 'rgba(255,255,255,0.85)' }}
+                onMouseEnter={e => e.currentTarget.style.color = '#fff'}
+                onMouseLeave={e => e.currentTarget.style.color = 'rgba(255,255,255,0.85)'}
               >
-                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
-                  <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
-                </svg>
-                Editar
+                <Pencil size={14} strokeWidth={1.8} />
               </button>
             )}
 
@@ -154,22 +132,80 @@ export function InsumoCard({
                 type="button"
                 disabled={actionLoading}
                 onClick={() => setConfirmOpen(true)}
-                className="p-1.5 rounded-lg text-rose-300 hover:text-rose-500 hover:bg-rose-50 transition-all"
-                title="Dar de baja insumo"
+                title="Dar de baja"
+                className="p-2 rounded transition-colors"
+                style={{ color: 'rgba(255,255,255,0.85)' }}
+                onMouseEnter={e => e.currentTarget.style.color = '#fca5a5'}
+                onMouseLeave={e => e.currentTarget.style.color = 'rgba(255,255,255,0.85)'}
               >
-                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <polyline points="3 6 5 6 21 6"/>
-                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
-                  <path d="M10 11v6"/><path d="M14 11v6"/>
-                  <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
-                </svg>
+                <Trash2 size={14} strokeWidth={1.8} />
               </button>
             )}
           </div>
         </div>
-      </div>
 
-      {/* Modal de confirmación de baja — reemplaza window.confirm */}
+        {/* ── Contenido ────────────────────────────────────── */}
+        <div className="px-4 pt-4 pb-5">
+
+          {/* Nombre + costo unitario */}
+          <div
+            className="flex items-start justify-between gap-3 mb-1"
+            style={{ minHeight: 58 }}
+          >
+            <h3
+              className="font-serif text-xl leading-tight transition-colors duration-200
+                        group-hover:text-[var(--morae-terracota)] line-clamp-2"
+              title={insumo.nombre}
+              style={{ color: 'var(--morae-espresso)' }}
+            >
+              {insumo.nombre}
+            </h3>
+            <span
+              className="font-serif text-base shrink-0 mt-0.5 whitespace-nowrap"
+              style={{ color: 'var(--morae-espresso)' }}
+            >
+              ${costoUnitario.toLocaleString('es-CO', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+              })}
+            </span>
+          </div>
+
+          {/* Origen: categoría · unidad */}
+          <p className="data-label-morae mb-4">
+            {insumo.categoria} · {insumo.unidad_medida}
+          </p>
+
+          {/* Datos financieros */}
+          <div
+            className="grid grid-cols-2 pt-4"
+            style={{ borderTop: '1px solid var(--morae-border-soft)' }}
+          >
+            <div>
+              <p className="data-label-morae">Disponible</p>
+              <p
+                className="mt-1 text-sm font-medium"
+                style={{ color: 'var(--morae-espresso)' }}
+              >
+                {insumo.cantidad_comprada.toLocaleString('es-CO')} {insumo.unidad_medida}
+              </p>
+            </div>
+            <div className="text-right">
+              <p className="data-label-morae">Inversión</p>
+              <p
+                className="mt-1 text-sm font-medium"
+                style={{ color: 'var(--morae-espresso)' }}
+              >
+                ${insumo.costo_total.toLocaleString('es-CO', {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })}
+              </p>
+            </div>
+          </div>
+        </div>
+      </article>
+
       <ModalConfirmacion
         isOpen={confirmOpen}
         titulo="Dar de baja insumo"
@@ -183,4 +219,6 @@ export function InsumoCard({
     </>
   );
 }
-/* [END OF MODIFICATION]: InsumoCard con ModalConfirmacion integrado */
+
+export const InsumoCard = memo(InsumoCardBase);
+/* [END OF MODIFICATION]: InsumoCard v3 — editorial con imagen/fallback emoji */

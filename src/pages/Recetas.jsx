@@ -1,34 +1,24 @@
 /* [FILE]: src/pages/Recetas.jsx
    [ROLE_STATE]: /FRONTEND
-   [SKILL_ACTIVO]: Ninguno
+   [SKILL_ACTIVO]: UI-UX-PRO-MAX — Rediseño editorial Morae v3
 */
-/**
- * @module pages/Recetas
- * @description Orquestador del módulo Recetario Maestro.
- * Coordina hooks y componentes de features/recetario/.
- * No contiene lógica de negocio ni JSX de UI — solo conecta props.
- */
-import { useEffect, useState, useMemo, useRef, useCallback } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import PropTypes from 'prop-types';
+import { BookOpen, Box, DollarSign, Search, Sparkles, X } from 'lucide-react';
 import {
-  useRecetas,
-  useRecetaWizard,
-  useSimulador,
-  RecetaCard,
-  WizardDrawer,
-  SimularModal,
+  useRecetas, useRecetaWizard, useSimulador,
+  RecetaCard, WizardDrawer, SimularModal,
   CATEGORIAS_RECETA,
 } from '@/features/recetario';
 
+const fechaEyebrow = new Date()
+  .toLocaleDateString('es-CO', { day: 'numeric', month: 'long' })
+  .toUpperCase();
+
 export default function Recetas({ userRole = 'operador' }) {
 
-  // ── DATOS Y CRUD ──────────────────────────────────────────────
-  const {
-    recetas, insumos, loading, actionLoading,
-    cargarDatos, handleEliminar,
-  } = useRecetas();
+  const { recetas, insumos, loading, actionLoading, cargarDatos, handleEliminar } = useRecetas();
 
-  // ── WIZARD ────────────────────────────────────────────────────
   const {
     isDrawerOpen, wizardEtapa, form, modoEdicion, borrador, actionLoading: wizardLoading,
     abrirNuevo, abrirEdicion, reanudarBorrador, cerrarDrawer, limpiarBorrador,
@@ -37,24 +27,16 @@ export default function Recetas({ userRole = 'operador' }) {
     handleGuardar,
   } = useRecetaWizard({ cargarDatos });
 
-  // ── SIMULADOR ─────────────────────────────────────────────────
   const {
-    modalReceta, cantidadSim, resultadoSim, simLoading,
-    ingredientesBase,                          // ← nuevo
+    modalReceta, cantidadSim, resultadoSim, simLoading, ingredientesBase,
     abrirSimulador, cerrarSimulador, setCantidadSim, handleSimular,
-  } = useSimulador()
+  } = useSimulador();
 
-  // ── CARGA INICIAL ─────────────────────────────────────────────
   useEffect(() => { cargarDatos(); }, [cargarDatos]);
 
-  // ── FILTROS ───────────────────────────────────────────────────
   const [searchTerm, setSearchTerm] = useState('');
-  const [catFiltro, setCatFiltro]   = useState('Todos');
-  const cintaCatRef                 = useRef(null);
-  const [fabHover, setFabHover] = useState(false);
-
-  const scrollCinta = useCallback((dir) =>
-    cintaCatRef.current?.scrollBy({ left: dir === 'left' ? -200 : 200, behavior: 'smooth' }), []);
+  const [catFiltro,  setCatFiltro]  = useState('Todos');
+  const [hoveredTab, setHoveredTab] = useState(null);
 
   const recetasFiltradas = useMemo(() =>
     recetas.filter(r =>
@@ -62,7 +44,6 @@ export default function Recetas({ userRole = 'operador' }) {
       (catFiltro === 'Todos' || r.categoria === catFiltro)
     ), [recetas, searchTerm, catFiltro]);
 
-  // ── KPIs ──────────────────────────────────────────────────────
   const totalRecetas       = recetas.length;
   const recetasProducibles = recetas.filter(r => r.es_producible).length;
   const costoPromedio      = useMemo(() =>
@@ -71,186 +52,237 @@ export default function Recetas({ userRole = 'operador' }) {
       : 0
   , [recetas]);
 
-  // ── RENDER ────────────────────────────────────────────────────
   return (
-    <div className="min-h-screen bg-[#F9F6F0] p-4 md:p-6 text-[#4A1521]">
+    <div className="min-h-screen">
 
-      {/* HEADER */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
-        <div>
-          <h1 className="text-3xl font-serif font-bold tracking-tight text-[#4A1521]">
-            Recetario Maestro
-          </h1>
-          <p className="text-sm text-[#C18276] font-medium mt-0.5">
-            Fórmulas base, costos por unidad y simulación de escala
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          {/* Botón Inspiración IA — bloqueado */}
-          <div className="relative">
-            <button type="button" disabled
-              className="px-3 py-2.5 bg-white border border-[#C18276]/30 text-[#C18276] rounded-xl text-xs font-medium opacity-60 cursor-not-allowed flex items-center gap-2">
-              <span>✦</span> Inspiración
-            </button>
-            <span className="absolute -top-2 -right-2 px-1.5 py-0.5 bg-[#C18276] text-white text-[8px] font-bold rounded-full uppercase tracking-wider">
-              Pronto
-            </span>
+      {/* ── Header ─────────────────────────────────────────── */}
+      <header className="morae-enter px-6 pt-8 pb-6 sm:px-10 lg:px-14">
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <p className="eyebrow-morae mb-1">Colección · {fechaEyebrow}</p>
+            <h1
+              className="font-serif text-3xl leading-tight sm:text-4xl"
+              style={{ color: 'var(--morae-espresso)' }}
+            >
+              Recetario Maestro
+            </h1>
+            <p className="mt-1.5 text-sm" style={{ color: 'var(--morae-text-muted)', maxWidth: 460 }}>
+              Fórmulas base, costos por unidad y simulación de escala.
+            </p>
           </div>
 
-          {/* FAB Nueva Receta — patrón idéntico al de Insumos */}
-          <button type="button"
-            onClick={isDrawerOpen ? cerrarDrawer : abrirNuevo}
-            onMouseEnter={() => setFabHover(true)}
-            onMouseLeave={() => setFabHover(false)}
-            className="px-4 py-2.5 bg-[#4A1521] text-[#F9F6F0] rounded-xl font-medium shadow-sm hover:bg-[#5c1f2e] transition-colors duration-300 flex items-center overflow-hidden">
-            <span
-              className="fab-icon inline-block text-base leading-none flex-shrink-0"
-              style={{
-                transform: (isDrawerOpen || fabHover) ? 'rotate(45deg)' : 'rotate(0deg)',
-                transition: 'transform 300ms cubic-bezier(0.4,0,0.2,1)'
-              }}>
-              ✕
-            </span>
-            <span
-              className="fab-text whitespace-nowrap text-sm font-medium overflow-hidden"
-              style={{
-                maxWidth: (isDrawerOpen || fabHover) ? '160px' : '0px',
-                opacity:  (isDrawerOpen || fabHover) ? 1 : 0,
-                marginLeft: (isDrawerOpen || fabHover) ? '10px' : '0px',
-                transition: 'max-width 300ms cubic-bezier(0.4,0,0.2,1), opacity 250ms ease, margin-left 300ms ease'
-              }}>
-              {isDrawerOpen ? 'Cerrar Formulario' : 'Nueva Receta'}
-            </span>
-          </button>
-        </div>
-      </div>
-
-      {/* BANNER BORRADOR PENDIENTE */}
-      {borrador && !isDrawerOpen && (
-        <div className="mb-6 p-4 bg-amber-50 border border-amber-200 rounded-2xl flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <span className="text-xl">📝</span>
+            <label className="relative group flex-1 lg:w-56">
+              <Search
+                size={14} strokeWidth={1.8}
+                className="absolute left-0 top-1/2 -translate-y-1/2 pointer-events-none"
+                style={{ color: 'var(--morae-text-muted)' }}
+              />
+              <span className="sr-only">Buscar receta</span>
+              <input
+                value={searchTerm}
+                onChange={e => setSearchTerm(e.target.value)}
+                placeholder="Buscar receta..."
+                className="input-morae w-full transition-all"
+                style={{ 
+                  paddingLeft: 22, 
+                  paddingRight: searchTerm ? 24 : 8 // Evita que el texto se esconda detrás de la X
+                }}
+              />
+              
+              {/* Botón X Condicional */}
+              {searchTerm && (
+                <button
+                  type="button"
+                  onClick={() => setSearchTerm('')}
+                  className="absolute right-0 top-1/2 -translate-y-1/2 p-1 rounded-full opacity-60 hover:opacity-100 transition-opacity"
+                  style={{ color: 'var(--morae-text-muted)' }}
+                >
+                  <X size={12} strokeWidth={2.2} />
+                </button>
+              )}
+            </label>
+            <button
+              type="button" disabled
+              className="relative flex items-center gap-2 px-3.5 py-2 rounded text-xs font-medium opacity-50 cursor-not-allowed shrink-0"
+              style={{ border: '1px solid var(--morae-border)', color: 'var(--morae-text-muted)' }}
+            >
+              <Sparkles size={14} strokeWidth={1.8} /> Inspiración
+              <span
+                className="absolute -top-2 -right-2 px-1.5 py-0.5 text-[8px] font-bold rounded-full uppercase"
+                style={{ backgroundColor: 'var(--morae-terracota)', color: 'white' }}
+              >
+                Pronto
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={isDrawerOpen ? cerrarDrawer : abrirNuevo}
+              className="btn-morae shrink-0"
+            >
+              {isDrawerOpen ? 'Cerrar' : 'Nueva receta'}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* ── Banner borrador pendiente ─────────────────────── */}
+      {borrador && !isDrawerOpen && (
+        <div className="px-6 sm:px-10 lg:px-14 mb-6">
+          <div
+            className="flex items-center justify-between gap-4 p-4 rounded-md morae-enter"
+            style={{ backgroundColor: 'var(--morae-warning-bg)', border: '1px solid var(--morae-warning-border)' }}
+          >
             <div>
-              <p className="text-sm font-bold text-amber-800">Tienes una receta pendiente por terminar</p>
-              <p className="text-[11px] text-amber-600/80 mt-0.5">
+              <p className="text-sm font-semibold" style={{ color: 'var(--morae-warning-text)' }}>
+                Tienes una receta pendiente por terminar
+              </p>
+              <p className="text-xs mt-0.5" style={{ color: 'var(--morae-warning-text)', opacity: 0.8 }}>
                 &ldquo;{borrador.nombre || 'Sin nombre aún'}&rdquo; — Etapa {borrador._etapa || 1} de 4
               </p>
             </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <button type="button" onClick={limpiarBorrador}
-              className="px-3 py-1.5 text-[11px] font-medium text-amber-700 border border-amber-300 rounded-lg hover:bg-amber-100 transition-colors">
-              Descartar
-            </button>
-            <button type="button" onClick={reanudarBorrador}
-              className="px-3 py-1.5 text-[11px] font-medium bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition-colors">
-              Continuar
-            </button>
+            <div className="flex gap-2 shrink-0">
+              <button
+                type="button" onClick={limpiarBorrador}
+                className="text-xs font-medium px-3 py-1.5 rounded transition-colors"
+                style={{ border: '1px solid var(--morae-warning-border)', color: 'var(--morae-warning-text)' }}
+              >
+                Descartar
+              </button>
+              <button
+                type="button" onClick={reanudarBorrador}
+                className="text-xs font-medium px-3 py-1.5 rounded transition-colors"
+                style={{ backgroundColor: 'var(--morae-warning-text)', color: 'white' }}
+              >
+                Continuar
+              </button>
+            </div>
           </div>
         </div>
       )}
 
-      {/* KPI CARDS */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-        <div className="bg-white rounded-2xl p-5 border border-[#C18276]/20 shadow-sm flex items-center justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#C18276]">Recetas en Carta</p>
-            <h3 className="text-2xl font-bold font-serif text-[#4A1521] mt-1">{totalRecetas}</h3>
+      {/* ── KPIs border-left ───────────────────────────────── */}
+      <section
+        className="morae-enter morae-enter-delay-1 grid grid-cols-1 gap-8 px-6 pb-10 pt-2 sm:grid-cols-3 sm:px-10 lg:px-14"
+        aria-label="Resumen de recetas"
+      >
+        {[
+          { label: 'Recetas en carta',     valor: totalRecetas, destacado: true },
+          { label: 'Producibles ahora',    valor: `${recetasProducibles} / ${totalRecetas}` },
+          { label: 'Costo prom. unitario', valor: `$${costoPromedio.toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` },
+        ].map(kpi => (
+          <div
+            key={kpi.label}
+            className="relative py-2 pl-6 transition-all"
+            style={{ borderLeft: kpi.destacado ? '2px solid var(--morae-terracota)' : '2px solid var(--morae-border)' }}
+            onMouseEnter={e => e.currentTarget.style.borderLeftColor = 'var(--morae-terracota)'}
+            onMouseLeave={e => e.currentTarget.style.borderLeftColor = kpi.destacado ? 'var(--morae-terracota)' : 'var(--morae-border)'}
+          >
+            <p className="data-label-morae mb-1">{kpi.label}</p>
+            <p className="font-serif text-4xl sm:text-5xl" style={{ color: 'var(--morae-espresso)' }}>
+              {kpi.valor}
+            </p>
           </div>
-          <div className="text-2xl p-3 bg-[#F9F6F0] rounded-xl">🍰</div>
+        ))}
+      </section>
+
+      {/* ── Filtros: search + pills ───────────────────────── */}
+      <section className="morae-enter morae-enter-delay-2 px-6 sm:px-10 lg:px-14 mb-8">
+        <div
+          className="flex gap-7 overflow-x-auto no-scrollbar pb-px"
+          style={{ borderBottom: '1px solid var(--morae-border)' }}
+          role="tablist"
+        >
+          {CATEGORIAS_RECETA.map(cat => {
+            const activa = catFiltro === cat;
+            const isHovered = hoveredTab === cat; // Evalúa el hover individual
+            
+            return (
+              <button
+                key={cat}
+                type="button"
+                role="tab"
+                aria-selected={activa}
+                onClick={() => setCatFiltro(cat)}
+                onMouseEnter={() => setHoveredTab(cat)} // Disparadores de evento
+                onMouseLeave={() => setHoveredTab(null)}
+                className="relative shrink-0 pb-4 transition-colors duration-200"
+                style={{
+                  fontSize:      11,
+                  fontWeight:    500,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.14em',
+                  color:         activa || isHovered
+                    ? 'var(--morae-espresso)'
+                    : 'var(--morae-text-muted)',
+                }}
+              >
+                {cat}
+                {/* Underline animado con previsualización al 35% */}
+                <span
+                  className="absolute left-0 right-0 transition-all duration-300"
+                  style={{
+                    bottom:          -1,
+                    height:          1,
+                    backgroundColor: 'var(--morae-espresso)',
+                    transform:       activa ? 'scaleX(1)' : isHovered ? 'scaleX(0.35)' : 'scaleX(0)',
+                    opacity:         activa ? 1 : isHovered ? 0.4 : 0,
+                    transformOrigin: 'left',
+                    transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                  }}
+                />
+              </button>
+            );
+          })}
         </div>
-        <div className="bg-white rounded-2xl p-5 border border-[#C18276]/20 shadow-sm flex items-center justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#C18276]">Producibles Ahora</p>
-            <h3 className="text-2xl font-bold font-serif text-[#4A1521] mt-1">
-              {recetasProducibles}
-              <span className="text-sm font-normal text-[#C18276] ml-1">/ {totalRecetas}</span>
-            </h3>
+      </section>
+
+      {/* ── Grid de recetas ───────────────────────────────── */}
+      <section className="px-6 pb-20 sm:px-10 lg:px-14">
+        {loading ? (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {[...Array(4)].map((_, i) => (
+              <div key={i} className="card-morae flex animate-pulse" style={{ height: 140 }}>
+                <div style={{ width: 132, backgroundColor: 'var(--morae-secondary)' }} />
+                <div className="flex-1 p-4 space-y-2">
+                  <div className="h-4 rounded w-2/3" style={{ backgroundColor: 'var(--morae-border)' }} />
+                  <div className="h-3 rounded w-1/3" style={{ backgroundColor: 'var(--morae-border-soft)' }} />
+                </div>
+              </div>
+            ))}
           </div>
-          <div className="text-2xl p-3 bg-[#F9F6F0] rounded-xl">✅</div>
-        </div>
-        <div className="bg-white rounded-2xl p-5 border border-[#C18276]/20 shadow-sm flex items-center justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#C18276]">Costo Prom. Unitario</p>
-            <h3 className="text-2xl font-bold font-serif text-[#4A1521] mt-1">
-              ${costoPromedio.toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-            </h3>
+        ) : recetasFiltradas.length === 0 ? (
+          <div
+            className="grid place-items-center text-center"
+            style={{ minHeight: 280, borderTop: '1px solid var(--morae-border)', borderBottom: '1px solid var(--morae-border)' }}
+          >
+            <div>
+              <p className="font-serif text-2xl mb-2" style={{ color: 'var(--morae-espresso)' }}>
+                {searchTerm || catFiltro !== 'Todos' ? 'Sin coincidencias' : 'El recetario está vacío'}
+              </p>
+              <p className="text-sm" style={{ color: 'var(--morae-text-muted)' }}>
+                {searchTerm || catFiltro !== 'Todos' ? 'Prueba otra búsqueda o categoría.' : 'Crea tu primera receta.'}
+              </p>
+            </div>
           </div>
-          <div className="text-2xl p-3 bg-[#F9F6F0] rounded-xl">💰</div>
-        </div>
-      </div>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {recetasFiltradas.map((receta, index) => (
+              <div key={receta.id} className="morae-enter" style={{ animationDelay: `${index * 60}ms` }}>
+                <RecetaCard
+                  receta={receta}
+                  userRole={userRole}
+                  actionLoading={actionLoading}
+                  onEdit={abrirEdicion}
+                  onSimular={abrirSimulador}
+                  onDelete={handleEliminar}
+                />
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
 
-      {/* FILTROS */}
-      <div className="bg-white rounded-2xl border border-[#C18276]/10 px-4 py-3 shadow-sm mb-6 flex items-center gap-3">
-        <div className="relative flex-shrink-0 w-52">
-          <span className="absolute inset-y-0 left-3 flex items-center pointer-events-none">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C18276" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-            </svg>
-          </span>
-          <input type="text" placeholder="Buscar receta..." value={searchTerm}
-            onChange={e => setSearchTerm(e.target.value)}
-            className="w-full pl-8 pr-7 py-2 bg-[#F9F6F0]/60 border border-[#C18276]/20 rounded-xl text-xs text-[#4A1521] placeholder-[#C18276]/50 focus:outline-none focus:border-[#4A1521] transition-all"
-          />
-          {searchTerm && (
-            <button type="button" onClick={() => setSearchTerm('')}
-              className="absolute inset-y-0 right-2 flex items-center text-[#C18276] hover:text-[#4A1521]">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-                <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-              </svg>
-            </button>
-          )}
-        </div>
-        <div className="h-6 w-px bg-[#C18276]/20 flex-shrink-0" />
-        <button type="button" onClick={() => scrollCinta('left')}
-          className="flex-shrink-0 w-6 h-6 flex items-center justify-center rounded-lg border border-[#C18276]/20 text-[#C18276] hover:text-[#4A1521] hover:bg-[#F9F6F0] transition-all text-sm">‹</button>
-        <div ref={cintaCatRef}
-          className="flex gap-2 overflow-x-auto no-scrollbar scroll-smooth flex-1"
-          style={{ scrollbarWidth: 'none' }}>
-          {CATEGORIAS_RECETA.map(cat => (
-            <button key={cat} type="button" onClick={() => setCatFiltro(cat)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all duration-200 border flex-shrink-0 ${
-                catFiltro === cat
-                  ? 'bg-[#4A1521] border-[#4A1521] text-[#F9F6F0] shadow-sm'
-                  : 'bg-white border-[#C18276]/20 text-[#4A1521] hover:bg-[#F9F6F0]'
-              }`}>{cat}</button>
-          ))}
-        </div>
-        <button type="button" onClick={() => scrollCinta('right')}
-          className="flex-shrink-0 w-6 h-6 flex items-center justify-center rounded-lg border border-[#C18276]/20 text-[#C18276] hover:text-[#4A1521] hover:bg-[#F9F6F0] transition-all text-sm">›</button>
-      </div>
-
-      {/* GRID DE FICHAS */}
-      {loading ? (
-        <div className="text-center py-12 text-sm text-[#C18276] font-medium animate-pulse">
-          Cargando recetario boutique...
-        </div>
-      ) : recetasFiltradas.length === 0 ? (
-        <div className="text-center py-16 bg-white rounded-2xl border border-dashed border-[#C18276]/30">
-          <p className="text-3xl mb-3">🍰</p>
-          <p className="text-sm text-[#C18276] font-medium">
-            {searchTerm || catFiltro !== 'Todos'
-              ? 'No hay recetas que coincidan con los filtros.'
-              : 'El recetario está vacío. Crea tu primera receta.'}
-          </p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {recetasFiltradas.map(receta => (
-            <RecetaCard
-              key={receta.id}
-              receta={receta}
-              userRole={userRole}
-              actionLoading={actionLoading}
-              onEdit={abrirEdicion}
-              onSimular={abrirSimulador}
-              onDelete={handleEliminar}
-            />
-          ))}
-        </div>
-      )}
-
-      {/* WIZARD DRAWER */}
       <WizardDrawer
         isOpen={isDrawerOpen}
         wizardEtapa={wizardEtapa}
@@ -268,14 +300,13 @@ export default function Recetas({ userRole = 'operador' }) {
         onGuardar={handleGuardar}
       />
 
-      {/* MODAL SIMULAR */}
       <SimularModal
         receta={modalReceta}
         cantidadSim={cantidadSim}
         resultadoSim={resultadoSim}
         simLoading={simLoading}
-        ingredientesBase={ingredientesBase}    // ← nuevo
-        onCantidadChange={(val) => { setCantidadSim(val); }}
+        ingredientesBase={ingredientesBase}
+        onCantidadChange={setCantidadSim}
         onSimular={handleSimular}
         onClose={cerrarSimulador}
       />
@@ -285,4 +316,4 @@ export default function Recetas({ userRole = 'operador' }) {
 }
 
 Recetas.propTypes = { userRole: PropTypes.string };
-/* [END OF MODIFICATION]: Recetas.jsx — orquestador limpio, DT-05 cerrado */
+/* [END OF MODIFICATION]: Recetas.jsx v3 — editorial, lógica preservada */

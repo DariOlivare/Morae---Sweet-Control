@@ -1,89 +1,275 @@
 /* [FILE]: src/index.css
-   [ROLE]: Hoja de Estilos de Control e Inyección del Motor de Diseño y Marca Morae
-   [MODIFIED]: Normalización Estética y variables nativas por [/FRONTEND]
+   [ROLE_STATE]: /FRONTEND
+   [SKILL_ACTIVO]: UI-UX-PRO-MAX — Rediseño visual unificado Morae v3
 */
 /**
- * SWEET CONTROL - CORE ARCHITECT
- * ------------------------------------------------------------
- * 🔐 NOTA BACKEND: [INACTIVO - ROL FRONTEND]
- * ✨ NOTA FRONTEND (Review): Inyectamos las variables de identidad corporativa de Morae
- * como base del sistema. Reemplazamos la paleta genérica para dotar a la UI de 
- * profundidad, lujo silencioso y calidez.
- * ------------------------------------------------------------
+ * SWEET CONTROL — Motor de diseño Morae v3 Editorial.
+ * Tipografías: DM Serif Display (serif) + Fira Sans (sans).
+ * Importa tokens primero, luego Tailwind, luego utilidades.
  */
 
+/* ── Tipografías ─────────────────────────────────────────────── */
+@import "@fontsource/dm-serif-display/400.css";
+@import "@fontsource/fira-sans/400.css";
+@import "@fontsource/fira-sans/500.css";
+@import "@fontsource/fira-sans/600.css";
+
+/* ── Tokens y Tailwind ───────────────────────────────────────── */
 @import "./shared/tokens.css";
 @import "tailwindcss";
 
+/* ── Registro de fuentes en Tailwind v4 ─────────────────────── */
+@theme {
+  --font-serif: 'DM Serif Display', 'Playfair Display', serif;
+  --font-sans:  'Fira Sans', 'Inter', system-ui, sans-serif;
+}
+
 @layer base {
   :root {
-    /* Identidad Morae Premium */
-    --color-champagne: #f9f6f0;
-    --color-vino: #4a1521;
-    --color-terracota: #c18276;
-    --color-blanco: #ffffff;
-    --color-espresso: #2A1B14;
-    --color-ivory: #FDFBF7;
-    
-    /* Superficies y Bordes */
-    --surface-primary: var(--color-champagne);
-    --surface-panel: var(--color-blanco);
-    --text-primary: var(--color-vino);
-    --text-muted: #8C6D73; 
-    --border-soft: rgba(193, 130, 118, 0.2); 
+    /* Expone tokens Morae como custom props de Tailwind */
+    --color-bg:       var(--morae-bg);
+    --color-primary:  var(--morae-primary);
+    --color-secondary:var(--morae-secondary);
   }
 
   body {
-    @apply bg-[var(--surface-primary)] text-[var(--text-primary)] antialiased selection:bg-[#c18276] selection:text-white font-sans;
+    background-color: var(--morae-bg);
+    color: var(--morae-text-primary);
+    font-family: var(--morae-font-sans);
+    -webkit-font-smoothing: antialiased;
+    min-width: 320px;
   }
 
-  /* Jerarquía Cognitiva */
+  /* Jerarquía tipográfica */
   h1, h2, h3, h4, h5, h6 {
-    font-family: 'Playfair Display', 'Cormorant Garamond', serif;
-    @apply tracking-wide;
+    font-family: var(--morae-font-serif);
+    font-weight: 400; /* DM Serif Display es peso 400 — ya es elegante */
+  }
+
+  /* Selección de texto */
+  ::selection {
+    background-color: var(--morae-terracota);
+    color: white;
   }
 }
 
 @layer utilities {
-  .glass-panel {
-    @apply bg-white/80 backdrop-blur-md border border-[var(--border-soft)] shadow-sm;
+
+  /* ── Animación principal de entrada ─────────────────────── */
+  @keyframes morae-enter {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0);    }
   }
-  
-  /* border-radius controlado (12px) per manual */
-.btn-premium {
-    @apply bg-[var(--color-vino)] text-white font-medium rounded-xl transition-all duration-300 hover:bg-[var(--color-espresso)] hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50 disabled:cursor-not-allowed;
+  .morae-enter {
+    animation: morae-enter 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .morae-enter-delay-1 { animation-delay: 80ms;  }
+  .morae-enter-delay-2 { animation-delay: 160ms; }
+  .morae-enter-delay-3 { animation-delay: 240ms; }
+
+  /* ── Animación scale-up para modales ────────────────────── */
+  @keyframes morae-scale-up {
+    from { opacity: 0; transform: scale(0.96) translateY(4px); }
+    to   { opacity: 1; transform: scale(1)    translateY(0);   }
+  }
+  .morae-scale-up {
+    animation: morae-scale-up 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
-  @keyframes shake {
-    0%, 100% { transform: translateX(0); }
-    20%       { transform: translateX(-6px); }
-    40%       { transform: translateX(6px); }
-    60%       { transform: translateX(-4px); }
-    80%       { transform: translateX(4px); }
+  /* ── Animación drawer desde la derecha ──────────────────── */
+  @keyframes morae-slide-right {
+    from { opacity: 0; transform: translateX(100%); }
+    to   { opacity: 1; transform: translateX(0);    }
   }
- .animate-shake {
-    animation: shake 0.4s ease-in-out;
+  .morae-slide-right {
+    animation: morae-slide-right 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
-  @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(6px); }
-    to   { opacity: 1; transform: translateY(0); }
+  /* ── Botón primario Morae ────────────────────────────────── */
+  .btn-morae {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 18px;
+    background-color: var(--morae-terracota);
+    color: white;
+    font-family: var(--morae-font-sans);
+    font-size: 13px;
+    font-weight: 500;
+    border-radius: var(--morae-radius-sm);
+    box-shadow: var(--morae-shadow-btn);
+    transition: background-color 200ms, box-shadow 200ms, transform 150ms;
+    cursor: pointer;
+    border: none;
   }
-  .animate-fadeIn {
-    animation: fadeIn 0.4s ease-out forwards;
+  .btn-morae:hover {
+    background-color: var(--morae-primary-hover);
+    box-shadow: var(--morae-shadow-btn-hover);
+    transform: translateY(-1px);
+  }
+  .btn-morae:active  { transform: translateY(0); }
+  .btn-morae:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
   }
 
-  @keyframes scaleUp {
-    from { opacity: 0; transform: scale(0.96); }
-    to   { opacity: 1; transform: scale(1); }
+  /* ── Botón ghost Morae ───────────────────────────────────── */
+  .btn-morae-ghost {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    background-color: transparent;
+    color: var(--morae-text-muted);
+    font-family: var(--morae-font-sans);
+    font-size: 13px;
+    font-weight: 500;
+    border-radius: var(--morae-radius-sm);
+    transition: background-color 200ms, color 200ms;
+    cursor: pointer;
+    border: none;
   }
-  .animate-scale-up {
-    animation: scaleUp 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  .btn-morae-ghost:hover {
+    background-color: var(--morae-secondary);
+    color: var(--morae-text-primary);
   }
 
+  /* ── Input editorial (solo border-bottom) ───────────────── */
+  .input-morae {
+    width: 100%;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--morae-border);
+    padding: 8px 0;
+    font-family: var(--morae-font-sans);
+    font-size: 13px;
+    color: var(--morae-text-primary);
+    outline: none;
+    transition: border-color 200ms;
+  }
+  .input-morae:focus {
+    border-bottom-color: var(--morae-terracota);
+  }
+  .input-morae::placeholder {
+    color: var(--morae-text-soft);
+  }
+
+  /* ── Input estándar (con borde completo, para formularios) ─ */
+  .input-morae-box {
+    width: 100%;
+    background: var(--morae-champagne);
+    border: 1px solid var(--morae-border);
+    border-radius: var(--morae-radius-sm);
+    padding: 8px 12px;
+    font-family: var(--morae-font-sans);
+    font-size: 13px;
+    color: var(--morae-text-primary);
+    outline: none;
+    transition: border-color 200ms;
+  }
+  .input-morae-box:focus {
+    border-color: var(--morae-terracota);
+  }
+  .input-morae-box::placeholder {
+    color: var(--morae-text-soft);
+  }
+  .input-morae-box:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* ── Card editorial ──────────────────────────────────────── */
+  .card-morae {
+    background: var(--morae-surface-card);
+    box-shadow: var(--morae-shadow-card);
+    border-radius: var(--morae-radius-md);
+    overflow: hidden;
+  }
+
+  /* ── Eyebrow (texto pequeño sobre el título) ────────────── */
+  .eyebrow-morae {
+    font-family: var(--morae-font-sans);
+    font-size: 10px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.22em;
+    color: var(--morae-terracota);
+  }
+
+  /* ── Label de datos (DISPONIBLE, INVERSIÓN, etc.) ────────── */
+  .data-label-morae {
+    font-family: var(--morae-font-sans);
+    font-size: 9px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.16em;
+    color: var(--morae-text-muted);
+  }
+
+  /* ── Badge de categoría ──────────────────────────────────── */
+  .badge-morae {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    background-color: var(--morae-secondary);
+    color: var(--morae-terracota);
+    font-family: var(--morae-font-sans);
+    font-size: 9px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    border-radius: 2px;
+  }
+
+  /* ── Badge de alerta ─────────────────────────────────────── */
+  .badge-morae-alert {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    background-color: var(--morae-terracota);
+    color: white;
+    font-family: var(--morae-font-sans);
+    font-size: 9px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+  }
+
+  /* ── Scrollbar oculta ────────────────────────────────────── */
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+  /* ── Toast progress ──────────────────────────────────────── */
   @keyframes toast-progress {
     from { width: 100%; }
     to   { width: 0%; }
   }
+
+  /* ── Shake (login error) ─────────────────────────────────── */
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20%       { transform: translateX(-5px); }
+    40%       { transform: translateX(5px); }
+    60%       { transform: translateX(-3px); }
+    80%       { transform: translateX(3px); }
+  }
+  .animate-shake {
+    animation: shake 0.4s ease-in-out;
+  }
+
+  /* ── Loading bar ─────────────────────────────────────────── */
+  @keyframes loading {
+    0%   { transform: translateX(-100%); }
+    100% { transform: translateX(300%); }
+  }
+
+  /* ── Accesibilidad ───────────────────────────────────────── */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 }
-/* [END OF MODIFICATION]: Sistema cromático Morae inyectado en la capa base. */
+/* [END OF MODIFICATION]: Motor de diseño Morae v3 — base visual unificada */

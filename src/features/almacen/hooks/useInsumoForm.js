@@ -21,7 +21,9 @@ import {
 } from '../constants';
 
 // Algoritmo Levenshtein para detección de duplicados tipográficos
-const calcularSimilitud = (s1, s2) => {
+// Exportado (antes privada) para permitir test unitario aislado —
+// sin cambio de comportamiento, solo de visibilidad del módulo.
+export const calcularSimilitud = (s1, s2) => {
   const m = s1.toLowerCase().trim();
   const n = s2.toLowerCase().trim();
   if (m === n) return 1.0;
@@ -113,6 +115,17 @@ export const useInsumoForm = ({ insumos, fetchInsumos }) => {
     });
   }, [evaluarSimilitud]);
 
+  // ── ICONOS CINTA ───────────────────────────────────────────────
+  const handleIconoSelect = useCallback((emoji) => {
+    setForm(prev => {
+      const updated = { ...prev, icono: emoji };
+      updated._categoriaWarning = !!(
+        ICONO_CATEGORIA_MAP[emoji] && ICONO_CATEGORIA_MAP[emoji] !== updated.categoria
+      );
+      return updated;
+    });
+  }, []);
+
   // ── SUBMIT ────────────────────────────────────────────────────
   const handleSubmit = useCallback(async (e) => {
     e.preventDefault();
@@ -187,6 +200,7 @@ export const useInsumoForm = ({ insumos, fetchInsumos }) => {
     openEdit,
     closeForm,
     handleInputChange,
+    handleIconoSelect,
     handleSubmit,
     dismissTypo: () => setTypo(null),
   };

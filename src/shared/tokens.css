@@ -1,40 +1,59 @@
 /* [FILE]: src/shared/tokens.css
    [ROLE_STATE]: /FRONTEND
-   [SKILL_ACTIVO]: Ninguno
+   [SKILL_ACTIVO]: UI-UX-PRO-MAX — Rediseño visual unificado Morae v3
 */
 /**
  * @module shared/tokens
- * @description Tokens de diseño de la identidad Morae.
- * Fuente única de verdad para colores, tipografía y superficies.
- *
- * USO EN COMPONENTES JSX:
- *   className="bg-[var(--morae-vino)]"
- *   style={{ color: 'var(--morae-terracota)' }}
+ * @description Tokens de diseño Morae — v3 Editorial.
+ * Sistema visual unificado basado en el rediseño Lovable.
+ * Tipografía: DM Serif Display + Fira Sans.
+ * Paleta: warm neutrals + terracota primary.
+ * Retrocompatible: --morae-* se mantienen para no romper
+ * componentes existentes durante la migración gradual.
  */
 :root {
-  /* ── Paleta base ── */
+  /* ── Tipografía ─────────────────────────────────────────── */
+  --morae-font-serif:    'DM Serif Display', 'Playfair Display', serif;
+  --morae-font-sans:     'Fira Sans', 'Inter', system-ui, sans-serif;
+
+  /* ── Paleta base (hex — para uso directo en JSX) ────────── */
   --morae-vino:          #4A1521;
-  --morae-vino-hover:    #5C1F2E;
-  --morae-terracota:     #C18276;
-  --morae-champagne:     #F9F6F0;
-  --morae-ivory:         #FDFBF7;
-  --morae-espresso:      #2A1B14;
+  --morae-vino-hover:    #3A1019;
+  --morae-terracota:     #C17060;   /* Ligeramente ajustado al canon Lovable */
+  --morae-terracota-soft:#EDD9D3;   /* Secondary — fondo nav activo, badges */
+  --morae-champagne:     #FDFAF5;   /* Background principal */
+  --morae-ivory:         #FEFEFC;   /* Card surface */
+  --morae-espresso:      #2A1B14;   /* Foreground / texto principal */
+  --morae-warm-gray:     #8C7B74;   /* Muted foreground */
 
-  /* ── Superficies semánticas ── */
-  --morae-surface-page:  var(--morae-champagne);
-  --morae-surface-card:  #FFFFFF;
-  --morae-surface-input: var(--morae-champagne);
+  /* ── Semánticos (mapean al sistema de Lovable) ──────────── */
+  --morae-bg:            var(--morae-champagne);
+  --morae-surface-card:  var(--morae-ivory);
+  --morae-text-primary:  var(--morae-espresso);
+  --morae-text-muted:    var(--morae-warm-gray);
+  --morae-text-soft:     rgba(42, 27, 20, 0.55);
+  --morae-primary:       var(--morae-terracota);
+  --morae-primary-hover: #A85E50;
+  --morae-secondary:     var(--morae-terracota-soft);
 
-  /* ── Texto ── */
-  --morae-text-primary:  var(--morae-vino);
-  --morae-text-muted:    #8C6D73;
-  --morae-text-soft:     rgba(74, 21, 33, 0.6);
+  /* ── Bordes ─────────────────────────────────────────────── */
+  --morae-border:        rgba(193, 112, 96, 0.22);
+  --morae-border-soft:   rgba(193, 112, 96, 0.14);
+  --morae-border-hover:  rgba(193, 112, 96, 0.40);
 
-  /* ── Bordes ── */
-  --morae-border-soft:   rgba(193, 130, 118, 0.2);
-  --morae-border-hover:  rgba(193, 130, 118, 0.4);
+  /* ── Sombras (sistema editorial) ────────────────────────── */
+  --morae-shadow-card:   0 18px 45px -32px rgba(42, 27, 20, 0.30);
+  --morae-shadow-btn:    0 8px 18px -12px  rgba(42, 27, 20, 0.38);
+  --morae-shadow-btn-hover: 0 14px 26px -14px rgba(42, 27, 20, 0.48);
+  --morae-shadow-drawer: -8px 0 40px -8px rgba(42, 27, 20, 0.14);
 
-  /* ── Estados de feedback ── */
+  /* ── Radio ──────────────────────────────────────────────── */
+  --morae-radius-sm:     4px;
+  --morae-radius-md:     8px;
+  --morae-radius-lg:     12px;
+  --morae-radius-xl:     16px;
+
+  /* ── Estados de feedback ────────────────────────────────── */
   --morae-success-bg:    #F0FDF4;
   --morae-success-text:  #166534;
   --morae-success-border:#BBF7D0;
@@ -45,8 +64,9 @@
   --morae-warning-text:  #92400E;
   --morae-warning-border:#FDE68A;
 
-  /* ── Tipografía ── */
-  --morae-font-serif:    'Playfair Display', 'Cormorant Garamond', serif;
-  --morae-font-sans:     'Inter', system-ui, sans-serif;
+  /* ── Retrocompatibilidad (alias hacia nuevos tokens) ─────── */
+  --morae-surface-page:  var(--morae-bg);
+  --morae-surface-input: var(--morae-champagne);
+  --morae-border-hover:  rgba(193, 112, 96, 0.40);
 }
-/* [END OF MODIFICATION]: Tokens Morae — fuente única de verdad */
+/* [END OF MODIFICATION]: Tokens Morae v3 — sistema editorial unificado */

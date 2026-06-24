@@ -1,45 +1,45 @@
 /* [FILE]: src/pages/Insumos.jsx
    [ROLE_STATE]: /FRONTEND
-   [SKILL_ACTIVO]: Ninguno
+   [SKILL_ACTIVO]: UI-UX-PRO-MAX — Rediseño editorial Morae v3
 */
-/**
- * @module pages/Insumos
- * @description Orquestador del módulo Almacén de Insumos.
- * Coordina hooks y componentes de features/almacen/.
- * No contiene lógica de negocio ni JSX de UI — solo conecta props.
- */
-import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import PropTypes from 'prop-types';
+import { PackagePlus, Search, X } from 'lucide-react';
 import { supabase } from '../backend/supabaseClient';
 import {
   useInsumos,
   useInsumoForm,
   InsumoCard,
-  InsumoFormAccordion,
+  InsumoDrawer,
   HistorialModal,
   RevisionModal,
   DIAS_ALERTA_INACTIVIDAD,
   CATEGORIAS,
 } from '@/features/almacen';
 
+// Fecha formateada para el eyebrow
+const fechaEyebrow = new Date()
+  .toLocaleDateString('es-CO', { day: 'numeric', month: 'long' })
+  .toUpperCase();
+
 export default function Insumos({ userRole = 'operador' }) {
 
-  // ── DATOS Y CRUD ──────────────────────────────────────────────
+  // ── DATOS Y CRUD ────────────────────────────────────────────
   const {
     insumos, loading, actionLoading,
     fetchInsumos, handleSoftDelete, handleMarcarRevision,
   } = useInsumos();
 
-  // ── FORMULARIO ────────────────────────────────────────────────
+  // ── FORMULARIO ──────────────────────────────────────────────
   const {
     form, isFormOpen, typoSugerencia, actionLoading: formLoading,
     openCreate, openEdit, closeForm,
     handleInputChange, handleIconoSelect, handleSubmit, dismissTypo,
   } = useInsumoForm({ insumos, fetchInsumos });
 
-  // ── HISTORIAL ─────────────────────────────────────────────────
-  const [historialData, setHistorialData]       = useState([]);
-  const [isHistorialOpen, setIsHistorialOpen]   = useState(false);
+  // ── HISTORIAL ───────────────────────────────────────────────
+  const [historialData,     setHistorialData]     = useState([]);
+  const [isHistorialOpen,   setIsHistorialOpen]   = useState(false);
   const [selectedInsumoName, setSelectedInsumoName] = useState('');
 
   const fetchHistorialInsumo = useCallback(async (insumoId, nombre) => {
@@ -49,7 +49,7 @@ export default function Insumos({ userRole = 'operador' }) {
     try {
       const { data, error } = await supabase
         .from('insumos_historial')
-        .select('id, insumo_id, nombre_insumo, accion_realizada, cantidad_historica, costo_historico, created_at')
+        .select('id,insumo_id,nombre_insumo,accion_realizada,cantidad_historica,costo_historico,created_at')
         .eq('insumo_id', insumoId)
         .order('id', { ascending: false });
       if (error) throw error;
@@ -64,12 +64,19 @@ export default function Insumos({ userRole = 'operador' }) {
     setHistorialData([]);
   }, []);
 
-  // ── REVISIÓN DE ALERTAS ───────────────────────────────────────
-  const [isRevisionOpen, setIsRevisionOpen]   = useState(false);
-  const [insumoRevision, setInsumoRevision]   = useState(null);
+  // ── REVISIÓN ────────────────────────────────────────────────
+  const [isRevisionOpen, setIsRevisionOpen] = useState(false);
+  const [insumoRevision, setInsumoRevision] = useState(null);
 
-  const openRevision  = useCallback((insumo) => { setInsumoRevision(insumo); setIsRevisionOpen(true); }, []);
-  const closeRevision = useCallback(() => { setIsRevisionOpen(false); setInsumoRevision(null); }, []);
+  const openRevision  = useCallback((insumo) => {
+    setInsumoRevision(insumo);
+    setIsRevisionOpen(true);
+  }, []);
+
+  const closeRevision = useCallback(() => {
+    setIsRevisionOpen(false);
+    setInsumoRevision(null);
+  }, []);
 
   const handleAccionRevision = useCallback((accion) => {
     handleMarcarRevision(accion, insumoRevision, (ins) => {
@@ -79,139 +86,384 @@ export default function Insumos({ userRole = 'operador' }) {
     if (accion !== 'editar') closeRevision();
   }, [handleMarcarRevision, insumoRevision, closeRevision, openEdit]);
 
-  // ── CARGA INICIAL ─────────────────────────────────────────────
+  // ── CARGA INICIAL ───────────────────────────────────────────
   useEffect(() => { fetchInsumos(); }, [fetchInsumos]);
 
-  // ── SCROLL AL ABRIR FORMULARIO ────────────────────────────────
-  useEffect(() => {
-    if (isFormOpen) {
-      setTimeout(() =>
-        document.getElementById('form-insumo-anchor')
-          ?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
-    }
-  }, [isFormOpen]);
-
-  // ── FILTROS ───────────────────────────────────────────────────
-  const [searchTerm, setSearchTerm]                     = useState('');
-  const [categoriaSeleccionada, setCategoriaSeleccionada] = useState('Todos');
-  const cintaCategoriasRef                              = useRef(null);
-
-  const scrollCinta = (dir) =>
-    cintaCategoriasRef.current?.scrollBy({ left: dir === 'left' ? -240 : 240, behavior: 'smooth' });
-
-  const filteredInsumos = useMemo(() =>
-    insumos.filter(i =>
-      i.nombre.toLowerCase().includes(searchTerm.toLowerCase()) &&
-      (categoriaSeleccionada === 'Todos' || i.categoria === categoriaSeleccionada)
-    ), [insumos, searchTerm, categoriaSeleccionada]);
-
-  // ── KPIs ──────────────────────────────────────────────────────
-  const totalInsumos       = insumos.length;
-  const valorTotal         = insumos.reduce((acc, i) => acc + (parseFloat(i.costo_total) || 0), 0);
-
-  // ── ALERTAS ───────────────────────────────────────────────────
-  const ahora = Date.now();
+  // ── ALERTAS ─────────────────────────────────────────────────
+  // Eliminamos la variable global del render para evitar ejecuciones infinitas
   const tieneAlerta = useCallback((insumo) => {
     if (!insumo.ultimo_registro) return true;
-    const dias = (ahora - new Date(insumo.ultimo_registro).getTime()) / 86_400_000;
+    // Calculamos el tiempo instantáneo solo cuando la función se ejecuta realmente
+    const dias = (Date.now() - new Date(insumo.ultimo_registro).getTime()) / 86_400_000;
     return dias > DIAS_ALERTA_INACTIVIDAD;
-  }, [ahora]);
+  }, []); // <── Dependencias vacías = Referencia totalmente estable
 
-  const totalAlertas   = insumos.filter(tieneAlerta).length;
-  const insumosAlerta  = insumos.filter(tieneAlerta);
+  // Memoizamos este conteo para que tampoco corra en cada hover
+  const totalAlertas = useMemo(() => insumos.filter(tieneAlerta).length, [insumos, tieneAlerta]);
 
-  // ── FAB ───────────────────────────────────────────────────────
-  const handleFabEnter = (e) => {
-    const icon = e.currentTarget.querySelector('.fab-icon');
-    const text = e.currentTarget.querySelector('.fab-text');
-    if (!isFormOpen) {
-      icon.style.transform = 'rotate(45deg)';
-      text.style.maxWidth = '160px'; text.style.opacity = '1'; text.style.marginLeft = '10px';
-    } else { icon.style.transform = 'rotate(0deg)'; }
-  };
-  const handleFabLeave = (e) => {
-    const icon = e.currentTarget.querySelector('.fab-icon');
-    const text = e.currentTarget.querySelector('.fab-text');
-    if (!isFormOpen) {
-      icon.style.transform = 'rotate(0deg)';
-      text.style.maxWidth = '0px'; text.style.opacity = '0'; text.style.marginLeft = '0px';
-    } else { icon.style.transform = 'rotate(45deg)'; }
-  };
+  // ── FILTROS ─────────────────────────────────────────────────
+  const [showAlertPopover, setShowAlertPopover] = useState(false);
+  const insumosAlerta = useMemo(() => insumos.filter(tieneAlerta), [insumos, tieneAlerta]);
+  const [searchTerm,            setSearchTerm]            = useState('');
+  const [categoriaSeleccionada, setCategoriaSeleccionada] = useState('Todos');
+  const [hoveredTab,            setHoveredTab]            = useState(null);
+  
+  const filteredInsumos = useMemo(() =>
+    insumos.filter(i => {
+      const matchesSearch = i.nombre.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchesFiltro =
+        categoriaSeleccionada === 'Todos'        ? true :
+        categoriaSeleccionada === '__REVISAR__'  ? tieneAlerta(i) :
+        i.categoria === categoriaSeleccionada;
+      return matchesSearch && matchesFiltro;
+    }), [insumos, searchTerm, categoriaSeleccionada, tieneAlerta]);
 
-  // DEBUG TEMPORAL — eliminar tras confirmar
-  console.log('[Insumos] userRole recibido:', userRole);
-  console.log('[Insumos] tipo:', typeof userRole);
+  // ── KPIs ────────────────────────────────────────────────────
+  const totalInsumos = insumos.length;
+  const valorTotal   = insumos.reduce((acc, i) => acc + (parseFloat(i.costo_total) || 0), 0);
 
-  // ── RENDER ────────────────────────────────────────────────────
+  // ── RENDER ──────────────────────────────────────────────────
   return (
-    <div className="min-h-screen bg-[#F9F6F0] p-4 md:p-6 text-[#4A1521]">
+    <div className="min-h-screen">
 
-      {/* HEADER */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-3xl font-serif font-bold tracking-tight text-[#4A1521]">
+      {/* ── Header ─────────────────────────────────────────── */}
+      <header className="morae-enter px-6 pt-8 pb-6 sm:px-10 lg:px-14">
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+
+          {/* Título */}
+          <div>
+            <p className="eyebrow-morae mb-1">
+              Inventario · {fechaEyebrow}
+            </p>
+            <h1
+              className="font-serif text-3xl leading-tight sm:text-4xl"
+              style={{ color: 'var(--morae-espresso)' }}
+            >
               Almacén de Insumos
             </h1>
-            {totalAlertas > 0 && totalAlertas <= 4 && (
-              <div className="relative group/badge">
-                <button type="button"
-                  className="w-6 h-6 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center shadow-sm hover:bg-amber-600 transition-colors">
-                  {totalAlertas}
+            <p
+              className="mt-1.5 text-sm"
+              style={{ color: 'var(--morae-text-muted)', maxWidth: 460 }}
+            >
+              Seguimiento de stock, costos por gramo e inversiones en materia prima.
+            </p>
+          </div>
+
+          {/* Search + CTA */}
+          <div className="flex items-center gap-4">
+            <label className="relative group flex-1 lg:w-64">
+              <Search
+                size={14}
+                strokeWidth={1.8}
+                className="absolute left-0 top-1/2 -translate-y-1/2 pointer-events-none transition-colors"
+                style={{ color: 'var(--morae-text-muted)' }}
+              />
+              <span className="sr-only">Buscar insumo</span>
+              <input
+                value={searchTerm}
+                onChange={e => setSearchTerm(e.target.value)}
+                placeholder="Buscar ingrediente..."
+                className="input-morae w-full transition-all"
+                style={{ 
+                  paddingLeft: 22, 
+                  paddingRight: searchTerm ? 24 : 8 
+                }}
+              />
+
+              {/* Botón X Condicional */}
+              {searchTerm && (
+                <button
+                  type="button"
+                  onClick={() => setSearchTerm('')}
+                  className="absolute right-0 top-1/2 -translate-y-1/2 p-1 rounded-full opacity-60 hover:opacity-100 transition-opacity"
+                  style={{ color: 'var(--morae-text-muted)' }}
+                >
+                  <X size={12} strokeWidth={2.2} />
                 </button>
-                <div className="absolute left-0 top-8 z-20 w-56 bg-white border border-amber-200 rounded-xl shadow-lg p-3 hidden group-hover/badge:block">
-                  <p className="text-[10px] font-bold text-amber-700 uppercase tracking-wider mb-2">
-                    ⚠️ Insumos sin compra reciente
-                  </p>
-                  {insumosAlerta.map(i => (
-                    <p key={i.id} className="text-xs text-[#4A1521] font-medium py-0.5 flex items-center gap-1.5">
-                      <span>{i.icono}</span>{i.nombre}
-                    </p>
-                  ))}
+              )}
+            </label>
+            <button
+              type="button"
+              onClick={isFormOpen ? closeForm : openCreate}
+              className="btn-morae shrink-0 inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-medium cursor-pointer 
+                        transition-all duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring 
+                        disabled:pointer-events-none disabled:opacity-50 disabled:cursor-not-allowed 
+                        [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 rounded-sm 
+                        bg-primary text-primary-foreground shadow-[var(--shadow-button)] h-9 px-4 py-2 shrink-0
+                        transform hover:-translate-y-1 hover:scale-[1.02] hover:bg-primary/92 hover:shadow-[var(--shadow-button-hover)] 
+                        active:translate-y-0 active:scale-100"
+            >
+              <PackagePlus size={15} strokeWidth={1.8} />
+              <span className="hidden sm:inline">Nuevo Insumo</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* ── KPIs border-left ───────────────────────────────── */}
+      <section
+        className="morae-enter morae-enter-delay-1 grid grid-cols-1 gap-8 px-6 pb-10 pt-2
+                   sm:grid-cols-2 sm:px-10 lg:px-14"
+        aria-label="Resumen del almacén"
+      >
+        {/* Insumos activos */}
+        <div
+          className="relative py-2 pl-6 transition-colors"
+          style={{ borderLeft: '2px solid var(--morae-terracota)' }}
+          onMouseEnter={e => e.currentTarget.style.borderLeftColor = 'var(--morae-vino)'}
+          onMouseLeave={e => e.currentTarget.style.borderLeftColor = 'var(--morae-terracota)'}
+        >
+          <p className="data-label-morae mb-1">Insumos activos</p>
+          <p className="font-serif text-5xl" style={{ color: 'var(--morae-espresso)' }}>
+            {totalInsumos}
+          </p>
+          {totalAlertas > 0 && (
+            <div
+              className="relative inline-block mt-2"
+              onMouseEnter={() => setShowAlertPopover(true)}
+              onMouseLeave={() => setShowAlertPopover(false)}
+            >
+              <p
+                className="flex items-center gap-2 text-sm cursor-default"
+                style={{ color: 'var(--morae-terracota)' }}
+              >
+                <span className="inline-block rounded-full" style={{ width: 6, height: 6, backgroundColor: 'var(--morae-terracota)', flexShrink: 0 }} />
+                {totalAlertas} requieren revisión
+              </p>
+
+              {/* Popover flotante */}
+              {showAlertPopover && (
+                <div
+                  className="absolute left-0 bottom-full mb-2 z-40 morae-scale-up"
+                    style={{
+                    width:            240,
+                    backgroundColor: 'var(--morae-ivory)',
+                    border:           '1px solid var(--morae-border)',
+                    borderRadius:     'var(--morae-radius-md)',
+                    boxShadow:        'var(--morae-shadow-card)',
+                    padding:          '12px 14px',
+                  }}
+                >
+                  <p className="data-label-morae mb-2">Pendientes de revisión</p>
+                  <div className="flex flex-col gap-1.5 max-h-40 overflow-y-auto no-scrollbar">
+                    {insumosAlerta.map(i => (
+                      <p
+                        key={i.id}
+                        className="flex items-center gap-2 text-xs"
+                        style={{ color: 'var(--morae-espresso)' }}
+                      >
+                        <span>{i.icono || '🍮'}</span>
+                        <span className="truncate">{i.nombre}</span>
+                      </p>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Inversión en bodega */}
+        <div
+          className="py-2 pl-6 transition-all"
+          style={{ borderLeft: '2px solid var(--morae-border)' }}
+          onMouseEnter={e => e.currentTarget.style.borderLeftColor = 'var(--morae-terracota)'}
+          onMouseLeave={e => e.currentTarget.style.borderLeftColor = 'var(--morae-border)'}
+        >
+          <p className="data-label-morae mb-1">Inversión en bodega</p>
+          <p
+            className="font-serif text-4xl sm:text-5xl"
+            style={{ color: 'var(--morae-espresso)' }}
+          >
+            ${valorTotal.toLocaleString('es-CO', {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            })}
+          </p>
+          <p className="mt-2 text-sm" style={{ color: 'var(--morae-text-muted)' }}>
+            Valor total estimado
+          </p>
+        </div>
+      </section>
+
+      {/* ── Tabs de categoría con underline ────────────────── */}
+      <section className="morae-enter morae-enter-delay-2 px-6 sm:px-10 lg:px-14">
+        <div
+          className="flex gap-7 overflow-x-auto no-scrollbar pb-px"
+          style={{ borderBottom: '1px solid var(--morae-border)' }}
+          role="tablist"
+        >
+          {CATEGORIAS.map(cat => {
+            const activa = categoriaSeleccionada === cat;
+            const isHovered = hoveredTab === cat;
+
+            return (
+              <button
+                key={cat}
+                type="button"
+                role="tab"
+                aria-selected={activa}
+                onClick={() => setCategoriaSeleccionada(cat)}
+                onMouseEnter={() => setHoveredTab(cat)}
+                onMouseLeave={() => setHoveredTab(null)}
+                className="relative shrink-0 pb-4 transition-colors duration-200"
+                style={{
+                  fontSize:      11,
+                  fontWeight:    500,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.14em',
+                  color:         activa || isHovered
+                    ? 'var(--morae-espresso)'
+                    : 'var(--morae-text-muted)',
+                }}
+              >
+                {cat}
+                <span
+                  className="absolute left-0 right-0 transition-all duration-300"
+                  style={{
+                    bottom:          -1,
+                    height:          1,
+                    backgroundColor: 'var(--morae-espresso)',
+                    transform:       activa ? 'scaleX(1)' : isHovered ? 'scaleX(0.35)' : 'scaleX(0)',
+                    opacity:         activa ? 1 : isHovered ? 0.4 : 0,
+                    transformOrigin: 'left',
+                    transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                  }}
+                />
+              </button>
+            );
+          })}
+
+          {totalAlertas > 0 && (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={categoriaSeleccionada === '__REVISAR__'}
+              onClick={() => setCategoriaSeleccionada(
+                categoriaSeleccionada === '__REVISAR__' ? 'Todos' : '__REVISAR__'
+              )}
+              onMouseEnter={() => setHoveredTab('__REVISAR__')}
+              onMouseLeave={() => setHoveredTab(null)}
+              className="relative shrink-0 pb-4 transition-colors duration-200 ml-2"
+              style={{
+                fontSize:      11,
+                fontWeight:    500,
+                textTransform: 'uppercase',
+                letterSpacing: '0.14em',
+                color: categoriaSeleccionada === '__REVISAR__' || hoveredTab === '__REVISAR__'
+                  ? 'var(--morae-terracota)'
+                  : 'var(--morae-text-muted)',
+              }}
+            >
+              Por revisar · {totalAlertas}
+              <span
+                className="absolute left-0 right-0 transition-all duration-300"
+                style={{
+                  bottom: -1, height: 1,
+                  backgroundColor: 'var(--morae-terracota)',
+                  transform: categoriaSeleccionada === '__REVISAR__' ? 'scaleX(1)' : hoveredTab === '__REVISAR__' ? 'scaleX(0.35)' : 'scaleX(0)',
+                  opacity: categoriaSeleccionada === '__REVISAR__' ? 1 : hoveredTab === '__REVISAR__' ? 0.4 : 0,
+                  transformOrigin: 'left',
+                  transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                }}
+              />
+            </button>
+          )}
+        </div>
+      </section>
+
+      {/* ── Grid de cards ──────────────────────────────────── */}
+      <section className="px-6 pb-20 pt-10 sm:px-10 lg:px-14">
+
+        {/* Banner alertas masivas */}
+        {totalAlertas >= 5 && (
+          <div
+            className="mb-8 flex items-center justify-between gap-4 p-4 rounded-md
+                       morae-enter"
+            style={{
+              backgroundColor: 'var(--morae-warning-bg)',
+              border:          '1px solid var(--morae-warning-border)',
+            }}
+          >
+            <p className="text-sm" style={{ color: 'var(--morae-warning-text)' }}>
+              <strong>{totalAlertas} insumos</strong> llevan más de{' '}
+              {DIAS_ALERTA_INACTIVIDAD} días sin registrar una compra.
+            </p>
+            <button
+              type="button"
+              onClick={() => setCategoriaSeleccionada('Todos')}
+              className="shrink-0 text-xs font-semibold px-3 py-1.5 rounded transition-colors"
+              style={{
+                backgroundColor: 'var(--morae-warning-text)',
+                color:           'white',
+              }}
+            >
+              Ver todas
+            </button>
+          </div>
+        )}
+
+        {/* Estados */}
+        {loading ? (
+          <div
+            className="grid grid-cols-1 gap-x-10 gap-y-12 md:grid-cols-2 xl:grid-cols-3"
+          >
+            {[...Array(6)].map((_, i) => (
+              <div key={i} className="card-morae animate-pulse">
+                <div
+                  className="w-full"
+                  style={{
+                    aspectRatio:     '4/3',
+                    backgroundColor: 'var(--morae-secondary)',
+                  }}
+                />
+                <div className="px-4 py-4 space-y-3">
+                  <div className="h-4 rounded w-3/4" style={{ backgroundColor: 'var(--morae-border)' }} />
+                  <div className="h-3 rounded w-1/2" style={{ backgroundColor: 'var(--morae-border-soft)' }} />
                 </div>
               </div>
-            )}
+            ))}
           </div>
-          <p className="text-sm text-[#C18276] font-medium">Control milimétrico de costos e ingredientes Morae</p>
-        </div>
-
-        {/* FAB */}
-        <button type="button"
-          onClick={isFormOpen ? closeForm : openCreate}
-          onMouseEnter={handleFabEnter}
-          onMouseLeave={handleFabLeave}
-          className="px-4 py-2.5 bg-[#4A1521] text-[#F9F6F0] rounded-xl font-medium shadow-sm hover:bg-[#5c1f2e] transition-colors duration-300 flex items-center overflow-hidden">
-          <span className="fab-icon inline-block text-base leading-none flex-shrink-0"
-            style={{ transform: isFormOpen ? 'rotate(45deg)' : 'rotate(0deg)', transition: 'transform 300ms cubic-bezier(0.4,0,0.2,1)' }}>✕</span>
-          <span className="fab-text whitespace-nowrap text-sm font-medium overflow-hidden"
-            style={{ maxWidth: isFormOpen ? '160px' : '0px', opacity: isFormOpen ? 1 : 0, marginLeft: isFormOpen ? '10px' : '0px', transition: 'max-width 300ms cubic-bezier(0.4,0,0.2,1), opacity 250ms ease, margin-left 300ms ease' }}>
-            {isFormOpen ? 'Cerrar Formulario' : 'Registrar Insumo'}
-          </span>
-        </button>
-      </div>
-
-      {/* KPI CARDS */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
-        <div className="bg-white rounded-2xl p-5 border border-[#C18276]/20 shadow-sm flex items-center justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#C18276]">Ingredientes Activos</p>
-            <h3 className="text-2xl font-bold font-serif text-[#4A1521] mt-1">{totalInsumos}</h3>
+        ) : filteredInsumos.length === 0 ? (
+          <div
+            className="grid place-items-center text-center"
+            style={{ minHeight: 280, borderTop: '1px solid var(--morae-border)', borderBottom: '1px solid var(--morae-border)' }}
+          >
+            <div>
+              <p className="font-serif text-2xl mb-2" style={{ color: 'var(--morae-espresso)' }}>
+                Sin coincidencias
+              </p>
+              <p className="text-sm" style={{ color: 'var(--morae-text-muted)' }}>
+                Prueba otra búsqueda o categoría.
+              </p>
+            </div>
           </div>
-          <div className="text-2xl p-3 bg-[#F9F6F0] rounded-xl">📦</div>
-        </div>
-        <div className="bg-white rounded-2xl p-5 border border-[#C18276]/20 shadow-sm flex items-center justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#C18276]">Inversión en Bodega</p>
-            <h3 className="text-2xl font-bold font-serif text-[#4A1521] mt-1">
-              ${valorTotal.toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-            </h3>
+        ) : (
+          <div className="grid grid-cols-1 gap-x-10 gap-y-12 md:grid-cols-2 xl:grid-cols-3">
+            {filteredInsumos.map((insumo, index) => (
+              <div
+                key={insumo.id}
+                className="morae-enter"
+                style={{ animationDelay: `${index * 60}ms` }}
+              >
+                <InsumoCard
+                  insumo={insumo}
+                  userRole={userRole}
+                  alerta={tieneAlerta(insumo)}
+                  actionLoading={actionLoading}
+                  onEdit={openEdit}
+                  onHistorial={fetchHistorialInsumo}
+                  onRevision={openRevision}
+                  onDelete={handleSoftDelete}
+                />
+              </div>
+            ))}
           </div>
-          <div className="text-2xl p-3 bg-[#F9F6F0] rounded-xl">💰</div>
-        </div>
-      </div>
+        )}
+      </section>
 
-      {/* FORMULARIO ACCORDION */}
-      <InsumoFormAccordion
+      {/* ── Drawer de formulario ───────────────────────────── */}
+      <InsumoDrawer
         isOpen={isFormOpen}
         form={form}
         onInputChange={handleInputChange}
@@ -223,95 +475,7 @@ export default function Insumos({ userRole = 'operador' }) {
         actionLoading={formLoading}
       />
 
-      {/* FILTROS */}
-      <div className="bg-white rounded-2xl border border-[#C18276]/10 px-4 py-3 shadow-sm mb-6 flex items-center gap-3">
-        <div className="relative flex-shrink-0 w-52">
-          <span className="absolute inset-y-0 left-3 flex items-center pointer-events-none">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C18276" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-            </svg>
-          </span>
-          <input type="text" placeholder="Buscar insumo..." value={searchTerm}
-            onChange={e => setSearchTerm(e.target.value)}
-            className="w-full pl-8 pr-7 py-2 bg-[#F9F6F0]/60 border border-[#C18276]/20 rounded-xl text-xs text-[#4A1521] placeholder-[#C18276]/50 focus:outline-none focus:border-[#4A1521] transition-all"
-          />
-          {searchTerm && (
-            <button type="button" onClick={() => setSearchTerm('')}
-              className="absolute inset-y-0 right-2 flex items-center text-[#C18276] hover:text-[#4A1521] transition-colors">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-                <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-              </svg>
-            </button>
-          )}
-        </div>
-        <div className="h-6 w-px bg-[#C18276]/20 flex-shrink-0" />
-        <button type="button" onClick={() => scrollCinta('left')}
-          className="flex-shrink-0 w-6 h-6 flex items-center justify-center rounded-lg border border-[#C18276]/20 text-[#C18276] hover:text-[#4A1521] hover:bg-[#F9F6F0] transition-all text-sm font-light">‹</button>
-        <div ref={cintaCategoriasRef}
-          className="flex gap-2 overflow-x-auto no-scrollbar scroll-smooth flex-1"
-          style={{ scrollbarWidth: 'none' }}>
-          {CATEGORIAS.map(cat => (
-            <button key={cat} type="button" onClick={() => setCategoriaSeleccionada(cat)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all duration-200 border flex-shrink-0 ${
-                categoriaSeleccionada === cat
-                  ? 'bg-[#4A1521] border-[#4A1521] text-[#F9F6F0] shadow-sm'
-                  : 'bg-white border-[#C18276]/20 text-[#4A1521] hover:bg-[#F9F6F0]'
-              }`}>{cat}</button>
-          ))}
-        </div>
-        <button type="button" onClick={() => scrollCinta('right')}
-          className="flex-shrink-0 w-6 h-6 flex items-center justify-center rounded-lg border border-[#C18276]/20 text-[#C18276] hover:text-[#4A1521] hover:bg-[#F9F6F0] transition-all text-sm font-light">›</button>
-      </div>
-
-      {/* BANNER ALERTAS MASIVAS */}
-      {totalAlertas >= 5 && (
-        <div className="mb-6 p-4 bg-amber-50 border border-amber-200 rounded-2xl flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-amber-100 flex items-center justify-center flex-shrink-0">
-              <span className="text-lg">⚠️</span>
-            </div>
-            <div>
-              <p className="text-sm font-bold text-amber-800">
-                {totalAlertas} insumos llevan más de {DIAS_ALERTA_INACTIVIDAD} días sin registrar una compra
-              </p>
-              <p className="text-[11px] text-amber-600/80 mt-0.5">Revisa las fichas marcadas con ⚠️ y confirma su estado actual.</p>
-            </div>
-          </div>
-          <button type="button" onClick={() => setCategoriaSeleccionada('Todos')}
-            className="flex-shrink-0 px-3 py-1.5 bg-amber-600 text-white text-xs font-medium rounded-lg hover:bg-amber-700 transition-colors">
-            Ver todas
-          </button>
-        </div>
-      )}
-
-      {/* GRID DE FICHAS */}
-      {loading ? (
-        <div className="text-center py-12 text-sm text-[#C18276] font-medium animate-pulse">
-          Desplegando bóveda de insumos...
-        </div>
-      ) : filteredInsumos.length === 0 ? (
-        <div className="text-center py-12 bg-white rounded-2xl border border-dashed border-[#C18276]/30 text-sm text-[#C18276]">
-          No se encontraron insumos registrados en esta categoría.
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredInsumos.map(insumo => (
-            <InsumoCard
-              key={insumo.id}
-              insumo={insumo}
-              userRole={userRole}
-              alerta={tieneAlerta(insumo)}
-              actionLoading={actionLoading}
-              onEdit={openEdit}
-              onHistorial={fetchHistorialInsumo}
-              onRevision={openRevision}
-              onDelete={handleSoftDelete}
-            />
-          ))}
-        </div>
-      )}
-
-      {/* MODALES */}
+      {/* ── Modales ────────────────────────────────────────── */}
       <HistorialModal
         isOpen={isHistorialOpen}
         nombreInsumo={selectedInsumoName}
@@ -333,4 +497,4 @@ export default function Insumos({ userRole = 'operador' }) {
 }
 
 Insumos.propTypes = { userRole: PropTypes.string };
-/* [END OF MODIFICATION]: Insumos.jsx — orquestador limpio, DT-04 cerrado */
+/* [END OF MODIFICATION]: Insumos.jsx v3 — diseño editorial unificado */

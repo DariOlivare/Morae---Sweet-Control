@@ -1,18 +1,5 @@
 .
-├── desktop.ini
-├── Docs
-│   ├── Brief_Diseno_Web_Morae.pdf
-│   ├── ESTADO - Refactorización arquitectural 2.md
-│   ├── ESTADO - Refactorización arquitectural 3.md
-│   ├── ESTADO - Refactorización arquitectural.md
-│   ├── Estructura.txt
-│   ├── Manual de Identidad Morae.pdf
-│   ├── Manual_Morae.md
-│   ├── MODULE_M01_AUTH
-│   ├── MODULE_M02_NAV
-│   └── MODULE_M03_INSUMOS
 ├── eslint.config.js
-├── Estructura.txt
 ├── index.html
 ├── package-lock.json
 ├── package.json
@@ -57,6 +44,31 @@
 │   │   │   ├── index.js
 │   │   │   └── services
 │   │   │       └── authService.js
+│   │   ├── produccion
+│   │   │   ├── components
+│   │   │   │   ├── Calculadora
+│   │   │   │   │   ├── HistorialSimulaciones.jsx
+│   │   │   │   │   ├── ModalConfirmarLote.jsx
+│   │   │   │   │   ├── ModalSimulacion.jsx
+│   │   │   │   │   ├── PanelModoGanancia.jsx
+│   │   │   │   │   ├── ResumenCostos.jsx
+│   │   │   │   │   ├── SelectorCantidad.jsx
+│   │   │   │   │   └── SelectorReceta.jsx
+│   │   │   │   └── Produccion
+│   │   │   │       ├── FiltrosProduccion.jsx
+│   │   │   │       ├── LoteCard.jsx
+│   │   │   │       ├── MetricasHeader.jsx
+│   │   │   │       ├── ModalDetallesLote.jsx
+│   │   │   │       ├── ModalRegistrarVenta.jsx
+│   │   │   │       └── ModalResolverVencido.jsx
+│   │   │   ├── constants.js
+│   │   │   ├── hooks
+│   │   │   │   ├── useAccionesLote.js
+│   │   │   │   ├── useCalculadora.js
+│   │   │   │   └── useLotes.js
+│   │   │   ├── index.js
+│   │   │   └── services
+│   │   │       └── produccionService.js
 │   │   └── recetario
 │   │       ├── components
 │   │       │   ├── RecetaCard.jsx
@@ -69,16 +81,13 @@
 │   │       │   └── useSimulador.js
 │   │       ├── index.js
 │   │       └── services
-│   ├── hooks
-│   │   ├── useAuth.js
-│   │   └── useInactividad.js
 │   ├── index.css
 │   ├── layout
 │   ├── main.jsx
 │   ├── pages
 │   │   ├── Insumos.jsx
-│   │   ├── InsumosPanel.jsx
 │   │   ├── Login.jsx
+│   │   ├── Produccion.jsx
 │   │   └── Recetas.jsx
 │   ├── services
 │   │   ├── insumosService.js

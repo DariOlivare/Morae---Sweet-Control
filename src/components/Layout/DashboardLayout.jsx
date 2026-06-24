@@ -1,35 +1,162 @@
 /* [FILE]: src/components/Layout/DashboardLayout.jsx
-   [ROLE]: Carcasa Estructural Maestra con Sidebar Colapsable y Separador con Difuminado Vertical
-   [MODIFIED]: Refactorización de Colapsabilidad Dinámica y Gradiente de Borde por [/FRONTEND]
+   [ROLE_STATE]: /FRONTEND
+   [SKILL_ACTIVO]: UI-UX-PRO-MAX — Corrección sintaxis oxc en Layout
 */
 /**
  * SWEET CONTROL - CORE ARCHITECT
  * ------------------------------------------------------------
  * 🔐 NOTA BACKEND: [INACTIVO - ROL FRONTEND]
- * ✨ NOTA FRONTEND (Review): Alineación Premium Estilo Linear.app.
- * - Sidebar colapsable mediante interacción en el separador derecho.
- * - El separador difumina su color Terracota (#c18276) en los extremos altos y bajos de la pantalla.
- * - Sanitizado al 100% para evitar advertencias de ESLint en VS Code.
+ * ✨ NOTA FRONTEND: Sidebar editorial Morae v4 con fondo ambiental orgánico.
+ * - Inyección de FondoAmbiental (SVG con trazados sutiles en curvas de Bezier).
+ * - Modificación en raíz (relative) y main layout (zIndex prioritario).
+ * - Toda la lógica de inactividad, colapso y logout se preserva intacta.
  * ------------------------------------------------------------
  */
 import { useState, useEffect } from 'react';
 import { useInactividad } from '@/features/auth';
 import PropTypes from 'prop-types';
+import {
+  Boxes,
+  BookOpen,
+  ChefHat,
+  Truck,
+  ChevronLeft,
+  ChevronRight,
+  LogOut,
+  Menu,
+  X,
+} from 'lucide-react';
 
-export default function DashboardLayout({ 
-  children, 
-  currentModule, 
-  setCurrentModule, 
-  onLogout, 
-  userRole = 'visor', 
-  userName = 'Operador de Bóveda' 
+// ── Isotipo SVG (círculo + M estilizada + punto) ──────────────
+function MoraeIsotipo({ size = 32 }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="22 22 156 156"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      <circle
+        cx="100" cy="100" r="78"
+        stroke="var(--morae-vino)" strokeWidth="1.4"
+      />
+      <path
+        d="M 62 138 L 62 88 Q 62 66, 82 66 Q 100 66, 100 102
+           Q 100 66, 118 66 Q 138 66, 138 88 L 138 138"
+        stroke="var(--morae-vino)" strokeWidth="2.8"
+        strokeLinecap="round" strokeLinejoin="round"
+      />
+      <circle cx="100" cy="56" r="2.2" fill="var(--morae-vino)" />
+    </svg>
+  );
+}
+
+// ── Logo completo (isotipo + nombre + tagline) ────────────────
+function MoraeLogo() {
+  return (
+    <div className="flex items-center gap-3">
+      <MoraeIsotipo size={36} />
+      <div className="flex flex-col leading-none">
+        <span
+          className="font-serif italic text-2xl leading-none"
+          style={{ color: 'var(--morae-vino)' }}
+        >
+          Morae
+        </span>
+        <span
+          className="mt-1.5 text-[9px] font-medium uppercase tracking-[0.22em]"
+          style={{ color: 'var(--morae-text-muted)' }}
+        >
+          Sweet Control v2.0
+        </span>
+      </div>
+    </div>
+  );
+}
+
+// ── Fondo Ambiental Orgánico (Textura de Marca Premium) ───────
+function FondoAmbiental() {
+  return (
+    <svg
+      className="fixed inset-0 w-full h-full pointer-events-none select-none"
+      style={{ zIndex: 0 }}
+      viewBox="0 0 1920 1080" // 👁️ CLAVE 1: Forzar sistema de coordenadas responsivo
+      preserveAspectRatio="xMidYMid slice" // Evita que las curvas se deformen al estirar la ventana
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id="dashFade1" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#C18276" stopOpacity="0" />
+          <stop offset="35%" stopColor="#C18276" stopOpacity="0.25" /> {/* 👁️ CLAVE 2: Subimos de 0.06 a 0.25 */}
+          <stop offset="100%" stopColor="#4A1521" stopOpacity="0" />
+        </linearGradient>
+        <linearGradient id="dashFade2" x1="100%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#4A1521" stopOpacity="0" />
+          <stop offset="50%" stopColor="#C18276" stopOpacity="0.22" /> {/* 👁️ CLAVE 3: Subimos de 0.045 a 0.22 */}
+          <stop offset="100%" stopColor="#4A1521" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      {/* Le damos un poco más de grosor a las líneas (1.6px y 1.2px) para darles cuerpo */}
+      <path d="M -100,150 Q 400,40 500,520 T 1700,260" fill="none" stroke="url(#dashFade1)" strokeWidth="1.6" />
+      <path d="M 300,1050 Q 1000,280 150,-180" fill="none" stroke="url(#dashFade2)" strokeWidth="1.2" />
+    </svg>
+  );
+}
+
+// ── Definición de módulos de navegación ──────────────────────
+const MENU_ITEMS = [
+  {
+    id:        'insumos',
+    label:     'Almacén de Insumos',
+    icon:      Boxes,
+    isRoadmap: false,
+  },
+  {
+    id:        'recetas',
+    label:     'Recetario Maestro',
+    icon:      BookOpen,
+    isRoadmap: false,
+  },
+  {
+    id:        'produccion',
+    label:     'Producción y Lotes',
+    icon:      ChefHat,
+    isRoadmap: false,
+  },
+  {
+    id:        'proveedores',
+    label:     'Proveedores',
+    icon:      Truck,
+    isRoadmap: true,
+  },
+];
+
+// ── Diccionario de roles para visualización ─────────────────
+const ROL_LABELS = {  
+  admin:    'Administrador',  
+  operador: 'Operador',  
+  visor:    'Visor', 
+};
+
+// ── Componente principal ──────────────────────────────────────
+export default function DashboardLayout({
+  children,
+  currentModule,
+  setCurrentModule,
+  onLogout,
+  userRole = 'visor',
+  userName = 'Operador',
 }) {
-  useInactividad(); // Solo activo cuando hay sesión — DashboardLayout nunca monta sin usuario
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
-  const [confirmLogout, setConfirmLogout] = useState(false);
+  useInactividad();
 
-  // Reset del menú móvil si la ventana se expande a desktop
+  const [isMobileMenuOpen,   setIsMobileMenuOpen]   = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [confirmLogout,      setConfirmLogout]      = useState(false);
+
+  // Cierra menú móvil al pasar a desktop
   useEffect(() => {
     const handleResize = () => {
       if (window.innerWidth >= 1024) setIsMobileMenuOpen(false);
@@ -38,296 +165,386 @@ export default function DashboardLayout({
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // ── MENÚ DE NAVEGACIÓN — fuera del componente para evitar reconstrucción en cada render ──
-  const MENU_ITEMS = [
-    {
-      id: 'dashboard',
-      label: 'Analíticas',
-      isRoadmap: true,
-      icon: (
-        <svg className="w-5 h-5 transition-transform duration-300 group-hover:scale-105" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M11 3.055A9.003 9.003 0 1020.945 13H11V3.055z" />
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" />
-        </svg>
-      )
-    },
-    {
-      id: 'insumos',
-      label: 'Almacén de Insumos',
-      isRoadmap: false,
-      icon: (
-        <svg className="w-5 h-5 transition-transform duration-300 group-hover:scale-105" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
-        </svg>
-      )
-    },
-    {
-      id: 'recetas',
-      label: 'Recetario Maestro',
-      isRoadmap: false,
-      icon: (
-        <svg className="w-5 h-5 transition-transform duration-300 group-hover:scale-105" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-        </svg>
-      )
-    },
-    {
-      id: 'lotes',
-      label: 'Control de Lotes',
-      isRoadmap: true,
-      icon: (
-        <svg className="w-5 h-5 transition-transform duration-300 group-hover:scale-105" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
-        </svg>
-      )
-    }
-  ];
+  // Cierra confirmación de logout al cambiar de módulo
+  const handleModuleChange = (id) => {
+    setCurrentModule(id);
+    setConfirmLogout(false);
+    setIsMobileMenuOpen(false);
+  };
 
-  return (
-    <div className="min-h-screen bg-[#f9f6f0] text-[#2A1B14] flex flex-col antialiased selection:bg-[#c18276] selection:text-white">
-      {/* HEADER SUPERIOR MÓVIL */}
-      <header className="lg:hidden bg-[#FDFBF7]/95 backdrop-blur-md border-b border-[#c18276]/15 px-6 py-4 flex items-center justify-between sticky top-0 z-50"
-        style={{ boxShadow: '0 1px 8px rgba(74,21,33,0.05)' }}>
-        <div className="flex items-center gap-2.5">
-          <div className="w-7 h-7 rounded-lg bg-[#4a1521] flex items-center justify-center shadow-sm">
-            <span className="font-serif text-[#F9F6F0] text-xs font-bold">M</span>
-          </div>
-          <div className="flex flex-col">
-            <span className="text-base font-serif tracking-wider text-[#4a1521] font-bold leading-none">Morae</span>
-            <span className="text-[9px] uppercase tracking-widest text-[#c18276] font-semibold leading-none mt-0.5">Sweet Control</span>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-          className="p-2 rounded-xl text-[#4a1521] hover:bg-[#c18276]/10 transition-colors focus:outline-none"
-          aria-label={isMobileMenuOpen ? 'Cerrar menú de navegación' : 'Abrir menú de navegación'}
+  // ── Nav item (reutilizable en desktop y móvil) ────────────
+  function NavItem({ item, collapsed = false }) {
+    const isActive = currentModule === item.id;
+    const Icon     = item.icon;
+
+    return (
+      <button
+        type="button"
+        disabled={item.isRoadmap}
+        onClick={() => !item.isRoadmap && handleModuleChange(item.id)}
+        title={collapsed ? item.label : undefined}
+        aria-current={isActive ? 'page' : undefined}
+        className="group w-full flex items-center gap-3 rounded-sm px-3 transition-all duration-150 active:scale-[0.97] active:translate-y-px"
+        style={{
+          height:          '44px',
+          justifyContent:  collapsed ? 'center' : 'flex-start',
+          backgroundColor: isActive
+            ? 'var(--morae-secondary)'
+            : 'transparent',
+          color: isActive
+            ? 'var(--morae-espresso)'
+            : item.isRoadmap
+            ? 'var(--morae-border-hover)'
+            : 'var(--morae-text-muted)',
+          cursor: item.isRoadmap ? 'not-allowed' : 'pointer',
+          opacity: item.isRoadmap ? 0.45 : 1,
+        }}
+        onMouseEnter={e => {
+          if (!isActive && !item.isRoadmap) {
+            e.currentTarget.style.backgroundColor = 'rgba(237,217,211,0.55)';
+            e.currentTarget.style.transform = 'scale(0.98)';
+          }
+        }}
+        onMouseLeave={e => {
+          if (!isActive) {
+            e.currentTarget.style.backgroundColor = 'transparent';
+            e.currentTarget.style.transform = 'scale(1)';
+          }
+        }}
+      >
+        <span
+          className="grid shrink-0 place-items-center rounded-full transition-colors"
+          style={{
+            width:           20,
+            height:          20,
+            backgroundColor: isActive
+              ? 'rgba(193,112,96,0.14)'
+              : 'transparent',
+            color: isActive
+              ? 'var(--morae-terracota)'
+              : 'inherit',
+          }}
         >
-          <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            {isMobileMenuOpen ? (
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            ) : (
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-            )}
-          </svg>
-        </button>
-      </header>
+          <Icon size={15} strokeWidth={1.6} />
+        </span>
 
-      <div className="flex-1 flex relative">
-        {/* SIDEBAR ESCRITORIO CON ANCHO DINÁMICO SUAVE */}
-        <div className="hidden lg:flex relative h-screen sticky top-0 z-40">
-          <aside 
-            className={`flex flex-col bg-[#FDFBF7] p-6 justify-between transition-all duration-300 ease-in-out overflow-hidden border-r border-[#c18276]/10 ${
-              isSidebarCollapsed ? 'w-20' : 'w-72'
-            }`}
-            style={{ boxShadow: 'inset -1px 0 0 rgba(193,130,118,0.08), 2px 0 12px rgba(74,21,33,0.04)' }}
+        {!collapsed && (
+          <span className="truncate text-sm font-medium">{item.label}</span>
+        )}
+
+        {!collapsed && item.isRoadmap && (
+          <span
+            className="ml-auto text-[9px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded"
+            style={{
+              backgroundColor: 'rgba(42,27,20,0.06)',
+              color:           'var(--morae-text-muted)',
+            }}
           >
-            <div className="flex flex-col gap-8">
-              {/* Branding Identidad Morae */}
-              <div className="flex flex-col gap-1 px-2 min-h-[48px]">
-                {isSidebarCollapsed ? (
-                  <div className="w-9 h-9 mx-auto rounded-xl bg-[#4a1521] flex items-center justify-center shadow-sm">
-                    <span className="font-serif text-[#F9F6F0] text-base font-bold tracking-widest">M</span>
-                  </div>
-                ) : (
-                  <>
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-7 h-7 rounded-lg bg-[#4a1521] flex items-center justify-center shadow-sm flex-shrink-0">
-                        <span className="font-serif text-[#F9F6F0] text-xs font-bold">M</span>
-                      </div>
-                        <h1 className="font-serif text-[#4a1521] font-bold tracking-widest text-xl animate-fadeIn">
-                        Morae
-                      </h1>
-                    </div>
-                      <p className="text-[10px] uppercase tracking-widest text-[#c18276] font-semibold animate-fadeIn pl-0.5">
-                      Sweet Control v2.0
-                    </p>
-                    {/* Separador decorativo de marca */}
-                    <div className="flex items-center gap-1.5 mt-2">
-                      <div className="h-px flex-1 bg-gradient-to-r from-[#c18276]/40 to-transparent" />
-                      <div className="w-1 h-1 rounded-full bg-[#c18276]/40" />
-                    </div>
-                  </>
-                )}
-              </div>
+            Próx
+          </span>
+        )}
+      </button>
+    );
+  }
 
-              {/* Listado de Módulos */}
-              <nav className="flex flex-col gap-1.5" aria-label="Navegación Lateral">
-                {MENU_ITEMS.map((item) => {
-                  const isActive = currentModule === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      disabled={item.isRoadmap}
-                      onClick={() => { setCurrentModule(item.id); setConfirmLogout(false); }}
-                      title={isSidebarCollapsed ? item.label : ''}
-                      aria-current={isActive ? 'page' : undefined}
-                      className={`group w-full flex items-center rounded-xl text-sm font-medium transition-all duration-200 relative ${
-                        isSidebarCollapsed ? 'justify-center p-3' : 'justify-between px-3.5 py-2.5 text-left'
-                      } ${
-                        isActive
-                          ? 'bg-[#4a1521] text-white shadow-md shadow-[#4a1521]/20 ring-1 ring-[#4a1521]/30'
-                          : item.isRoadmap
-                          ? 'text-[#2A1B14]/30 cursor-not-allowed opacity-50'
-                          : 'text-[#2A1B14]/70 hover:text-[#4a1521] hover:bg-[#4a1521]/6'
-                      }`}
-                    >
+  // ── User section ──────────────────────────────────────────
+  function UserSection({ collapsed = false }) {
+    const initial = (userName || 'O').charAt(0).toUpperCase();
+    const rolLabel = ROL_LABELS[userRole] || userRole;
 
-                      {/* Barra de acento izquierda — solo en activo */}
-                      {isActive && !isSidebarCollapsed && (
-                        <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-[60%] bg-[#c18276] rounded-r-full" />
-                      )}
-                      <div className="flex items-center gap-3">
-                        <span className={isActive ? 'text-[#f9f6f0]' : 'text-[#c18276] group-hover:text-[#4a1521]'}>
-                          {item.icon}
-                        </span>
-                        {!isSidebarCollapsed && <span className="truncate">{item.label}</span>}
-                      </div>
-
-                      {!isSidebarCollapsed && item.isRoadmap && (
-                        <span className="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-[#2A1B14]/5 text-[#2A1B14]/50 border border-[#2A1B14]/10 font-bold">
-                          Próx
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </nav>
+    return (
+      <div
+        className="border-t pt-4 pb-2 flex flex-col gap-1"
+        style={{ borderColor: 'var(--morae-border-soft)' }}
+      >
+        <div
+          className="flex items-center gap-3 px-3 py-2"
+          style={{ justifyContent: collapsed ? 'center' : 'flex-start' }}
+        >
+          <div
+            className="grid shrink-0 place-items-center rounded-full font-serif text-sm"
+            style={{
+              width:           36,
+              height:          36,
+              backgroundColor: 'var(--morae-secondary)',
+              color:           'var(--morae-terracota)',
+            }}
+          >
+            {initial}
+          </div>
+          {!collapsed && (
+            <div className="min-w-0 flex flex-col">
+              <span
+                className="truncate text-xs font-medium"
+                style={{ color: 'var(--morae-espresso)' }}
+              >
+                {userName}
+              </span>
+              <span
+                className="text-[10px] uppercase tracking-widest"
+                style={{ color: 'var(--morae-text-muted)' }}
+              >
+                {rolLabel}
+              </span>
             </div>
+          )}
+        </div>
 
-            {/* Información del Operador Autenticado */}
-            <div className="border-t border-[#c18276]/20 pt-5 flex flex-col gap-4">
-              <div className={`flex items-center gap-3 ${isSidebarCollapsed ? 'justify-center px-0' : 'px-1'}`}>
-                <div className="relative shrink-0">
-                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#4a1521] to-[#5c1f2e] flex items-center justify-center font-serif text-base text-[#F9F6F0] font-bold shadow-md">
-                    {userName.charAt(0).toUpperCase()}
-                  </div>
-                  {/* Punto de sesión activa */}
-                  <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-[#FDFBF7] shadow-sm" />
-                </div>
-                {!isSidebarCollapsed && (
-                  <div className="flex flex-col min-w-0 flex-1 animate-fadeIn">
-                    <span className="text-sm font-semibold text-[#2A1B14] truncate">{userName}</span>
-                    <span className={`text-[10px] uppercase font-bold tracking-widest w-fit mt-0.5 px-1.5 py-0.5 rounded ${
-                      userRole === 'admin'
-                        ? 'bg-[#4a1521]/10 text-[#4a1521]'
-                        : 'bg-[#c18276]/10 text-[#c18276]'
-                    }`}>
-                      {userRole}
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              {confirmLogout && !isSidebarCollapsed ? (
-                <div className="flex flex-col gap-2 p-3 bg-[#4a1521]/5 rounded-xl border border-[#4a1521]/15 animate-fade-in">
-                  <p className="text-[10px] text-[#4a1521] font-semibold text-center tracking-wide">
-                    ¿Cerrar sesión?
-                  </p>
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setConfirmLogout(false)}
-                      className="flex-1 py-1.5 rounded-lg text-[10px] font-medium border border-[#c18276]/30 text-[#4a1521] hover:bg-[#c18276]/10 transition-all"
-                    >
-                      Cancelar
-                    </button>
-                    <button
-                      type="button"
-                      onClick={onLogout}
-                      className="flex-1 py-1.5 rounded-lg text-[10px] font-medium bg-[#4a1521] text-white hover:bg-[#5c1f2e] transition-all"
-                    >
-                      Salir
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setConfirmLogout(true)}
-                  title={isSidebarCollapsed ? 'Salir' : ''}
-                  className={`flex items-center justify-center gap-2 rounded-xl border border-[#c18276]/30 text-sm font-medium text-[#4a1521] hover:bg-[#4a1521] hover:text-white hover:border-transparent transition-all duration-300 focus:outline-none ${
-                    isSidebarCollapsed ? 'p-2.5' : 'px-4 py-2.5 w-full'
-                  }`}
-                >
-                  <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                  </svg>
-                  {!isSidebarCollapsed && <span>Salir</span>}
-                </button>
-              )}
+        {confirmLogout && !collapsed ? (
+          <div
+            className="mx-3 p-3 rounded-md flex flex-col gap-2"
+            style={{
+              backgroundColor: 'rgba(42,27,20,0.04)',
+              border:          '1px solid var(--morae-border-soft)',
+            }}
+          >
+            <p
+              className="text-[10px] text-center font-semibold uppercase tracking-wide"
+              style={{ color: 'var(--morae-espresso)' }}
+            >
+              ¿Cerrar sesión?
+            </p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmLogout(false)}
+                className="flex-1 py-1.5 rounded text-[10px] font-medium transition-colors"
+                style={{
+                  border:          '1px solid var(--morae-border)',
+                  color:           'var(--morae-text-muted)',
+                  backgroundColor: 'transparent',
+                }}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={onLogout}
+                className="flex-1 py-1.5 rounded text-[10px] font-medium transition-colors"
+                style={{
+                  backgroundColor: 'var(--morae-vino)',
+                  color:           'white',
+                }}
+              >
+                Salir
+              </button>
             </div>
-          </aside>
-
-          {/* SEPARADOR EXCLUSIVO CON DIFUMINADO EN LOS EXTREMOS Y DETONADOR DE COLAPSO */}
+          </div>
+        ) : (
           <button
             type="button"
-            onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-            className="w-3 h-full bg-transparent hover:bg-gradient-to-b hover:from-transparent hover:via-[#c18276]/40 hover:to-transparent cursor-ew-resize transition-all duration-300 relative group/separator flex items-center justify-center focus:outline-none"
-            title={isSidebarCollapsed ? 'Expandir Navegación' : 'Colapsar Navegación'}
-            aria-label={isSidebarCollapsed ? 'Expandir navegación' : 'Colapsar navegación'}
+            onClick={() => collapsed ? onLogout() : setConfirmLogout(true)}
+            title={collapsed ? 'Salir' : undefined}
+            aria-label="Cerrar sesión"
+            className="w-full flex items-center gap-3 rounded-sm px-3 transition-all duration-150 active:scale-[0.97]"
+            style={{
+              height:          44,
+              justifyContent:  collapsed ? 'center' : 'flex-start',
+              color:           'var(--morae-text-muted)',
+              backgroundColor: 'transparent',
+            }}
+            onMouseEnter={e => {
+              e.currentTarget.style.backgroundColor = 'rgba(237,217,211,0.55)';
+              e.currentTarget.style.transform = 'scale(0.98)';
+              e.currentTarget.style.color = 'var(--morae-espresso)';
+            }}
+            onMouseLeave={e => {
+              e.currentTarget.style.backgroundColor = 'transparent';
+              e.currentTarget.style.transform = 'scale(1)';
+              e.currentTarget.style.color = 'var(--morae-text-muted)';
+            }}
           >
-            {/* Chevron direccional reactivo */}
-            <div className="absolute opacity-0 group-hover/separator:opacity-100 transition-all duration-300 transform w-5 h-8 bg-[#c18276] rounded-r-md flex items-center justify-center text-white text-[10px] shadow-sm pointer-events-none font-bold">
-              {isSidebarCollapsed ? '❯' : '❮'}
-            </div>
+            <span
+              className="grid shrink-0 place-items-center rounded-full"
+              style={{ width: 20, height: 20 }}
+            >
+              <LogOut size={15} strokeWidth={1.6} />
+            </span>
+            {!collapsed && <span className="text-sm font-medium">Salir</span>}
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  // ── RENDER ────────────────────────────────────────────────
+  return (
+    <div
+      className="min-h-screen lg:flex antialiased relative"
+      style={{ color: 'var(--morae-text-primary)' }}
+    >
+      <FondoAmbiental />
+
+      {/* ── Overlay móvil ────────────────────────────────── */}
+      {isMobileMenuOpen && (
+        <div
+          className="fixed inset-0 z-30 lg:hidden backdrop-blur-sm"
+          style={{ backgroundColor: 'rgba(42,27,20,0.25)' }}
+          onClick={() => setIsMobileMenuOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      {/* ── SIDEBAR DESKTOP ──────────────────────────────── */}
+      <aside
+        className="hidden lg:flex fixed inset-y-0 left-0 z-40 flex-col border-r transition-[width] duration-300"
+        style={{
+          width:           isSidebarCollapsed ? 80 : 264,
+          backgroundColor: 'var(--morae-bg)',
+          borderColor:     'var(--morae-border-soft)',
+        }}
+      >
+        <div
+          className="flex items-center px-5 border-b"
+          style={{
+            height:      112,
+            borderColor: 'var(--morae-border-soft)',
+            justifyContent: isSidebarCollapsed ? 'center' : 'space-between',
+          }}
+        >
+          {isSidebarCollapsed ? (
+            <button
+              type="button"
+              onClick={() => setIsSidebarCollapsed(false)}
+              aria-label="Expandir navegación"
+              className="flex flex-col items-center gap-1.5 group"
+              title="Expandir navegación"
+            >
+              <MoraeIsotipo size={32} />
+              <span
+                className="flex items-center justify-center rounded-full transition-all duration-200 group-hover:opacity-100 opacity-0"
+                style={{
+                  width:           20,
+                  height:          20,
+                  backgroundColor: 'var(--morae-secondary)',
+                  color:           'var(--morae-terracota)',
+                }}
+              >
+                <ChevronRight size={12} strokeWidth={2} />
+              </span>
+            </button>
+          ) : (
+            <>
+              <MoraeLogo />
+              <button
+                type="button"
+                onClick={() => setIsSidebarCollapsed(true)}
+                aria-label="Contraer navegación"
+                className="btn-morae-ghost p-2 shrink-0"
+                style={{ color: 'var(--morae-text-muted)' }}
+              >
+                <ChevronLeft size={16} strokeWidth={1.6} />
+              </button>
+            </>
+          )}
+        </div>
+
+        <nav
+          className="flex-1 flex flex-col gap-0.5 px-4 pt-5 overflow-y-auto no-scrollbar"
+          aria-label="Navegación principal"
+        >
+          {MENU_ITEMS.map(item => (
+            <NavItem
+              key={item.id}
+              item={item}
+              collapsed={isSidebarCollapsed}
+            />
+          ))}
+        </nav>
+
+        <div className="px-4">
+          <UserSection collapsed={isSidebarCollapsed} />
+        </div>
+      </aside>
+
+      {/* ── SIDEBAR MÓVIL (drawer) ────────────────────────── */}
+      <div
+        className="lg:hidden fixed inset-y-0 left-0 z-50 w-72 flex flex-col border-r transition-transform duration-300"
+        style={{
+          backgroundColor: 'var(--morae-bg)',
+          borderColor:     'var(--morae-border-soft)',
+          transform:       isMobileMenuOpen ? 'translateX(0)' : 'translateX(-100%)',
+        }}
+      >
+        <div
+          className="flex items-center justify-between px-5 border-b"
+          style={{ height: 72, borderColor: 'var(--morae-border-soft)' }}
+        >
+          <MoraeLogo />
+          <button
+            type="button"
+            onClick={() => setIsMobileMenuOpen(false)}
+            aria-label="Cerrar menú"
+            className="btn-morae-ghost p-2"
+          >
+            <X size={16} strokeWidth={1.6} />
           </button>
         </div>
 
-        {/* NAVEGACIÓN DESPLEGABLE MÓVIL */}
-        {isMobileMenuOpen && (
-          <div className="lg:hidden fixed inset-0 z-40 bg-[#2A1B14]/40 backdrop-blur-sm" onClick={() => setIsMobileMenuOpen(false)}>
-            <div className="absolute left-0 top-0 bottom-0 w-72 bg-[#FDFBF7] p-6 flex flex-col justify-between shadow-2xl" onClick={(e) => e.stopPropagation()}>
-              <div className="flex flex-col gap-8">
-                <div className="border-b border-[#c18276]/10 pb-4">
-                  <h2 className="text-xl font-serif text-[#4a1521] font-bold tracking-wider">Morae</h2>
-                </div>
-                <nav className="flex flex-col gap-1.5" aria-label="Navegación Móvil">
-                  {MENU_ITEMS.map((item) => {
-                    const isActive = currentModule === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        disabled={item.isRoadmap}
-                        onClick={() => {
-                          setCurrentModule(item.id);
-                          setIsMobileMenuOpen(false);
-                          setConfirmLogout(false);
-                        }}
-                        className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-colors ${
-                          isActive ? 'bg-[#4a1521] text-white shadow-md' : 'text-[#2A1B14]/80 hover:bg-[#c18276]/10 text-left'
-                        }`}
-                      >
-                        <div className="flex items-center gap-3">
-                          <span className={isActive ? 'text-white' : 'text-[#c18276]'}>{item.icon}</span>
-                          <span>{item.label}</span>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </nav>
-              </div>
-            </div>
-          </div>
-        )}
+        <nav
+          className="flex-1 flex flex-col gap-0.5 px-4 pt-5 overflow-y-auto no-scrollbar"
+          aria-label="Navegación móvil"
+        >
+          {MENU_ITEMS.map(item => (
+            <NavItem key={item.id} item={item} collapsed={false} />
+          ))}
+        </nav>
 
-        {/* CONTENEDOR DE CONTENIDO */}
-        <main className="flex-1 min-w-0 overflow-y-auto px-4 py-8 md:px-8 lg:px-12 max-w-7xl mx-auto w-full">
+        <div className="px-4">
+          <UserSection collapsed={false} />
+        </div>
+      </div>
+
+      {/* ── CONTENIDO PRINCIPAL ──────────────────────────── */}
+      <div
+        className="flex-1 flex flex-col min-w-0"
+        style={{
+          marginLeft: isSidebarCollapsed ? 80 : 264,
+          transition: 'margin-left 300ms',
+        }}
+      >
+        {/* Header móvil top bar */}
+        <header
+          className="lg:hidden flex items-center gap-3 px-5 sticky top-0 z-20 border-b"
+          style={{
+            height:          56,
+            backgroundColor: 'var(--morae-bg)',
+            borderColor:     'var(--morae-border-soft)',
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => setIsMobileMenuOpen(true)}
+            aria-label="Abrir menú"
+            className="btn-morae-ghost p-2"
+          >
+            <Menu size={18} strokeWidth={1.6} />
+          </button>
+          <span
+            className="font-serif italic text-lg"
+            style={{ color: 'var(--morae-vino)' }}
+          >
+            Morae
+          </span>
+        </header>
+
+        {/* Página */}
+        {/* El zIndex asegura que las vistas queden sobre los trazos vectoriales */}
+        <main className="flex-1 min-w-0 relative" style={{ zIndex: 1 }}>
           {children}
         </main>
       </div>
+
     </div>
   );
 }
 
 DashboardLayout.propTypes = {
-  children: PropTypes.node.isRequired,
-  currentModule: PropTypes.string.isRequired,
+  children:         PropTypes.node.isRequired,
+  currentModule:    PropTypes.string.isRequired,
   setCurrentModule: PropTypes.func.isRequired,
-  onLogout: PropTypes.func.isRequired,
-  userRole: PropTypes.string,
-  userName: PropTypes.string
+  onLogout:         PropTypes.func.isRequired,
+  userRole:         PropTypes.string,
+  userName:         PropTypes.string,
 };
-/* [END OF MODIFICATION]: src/components/Layout/DashboardLayout.jsx */
+/* [END OF MODIFICATION]: DashboardLayout v4.1 — Removido comentario interno inválido en div raíz */

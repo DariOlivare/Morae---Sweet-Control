@@ -1,20 +1,9 @@
 /* [FILE]: src/features/almacen/components/RevisionModal.jsx
    [ROLE_STATE]: /FRONTEND
-   [SKILL_ACTIVO]: Ninguno
+   [SKILL_ACTIVO]: UI-UX-PRO-MAX — Rediseño editorial Morae v3
 */
-/**
- * @module almacen/components/RevisionModal
- * @description Modal de revisión para insumos con alerta de inactividad.
- * Ofrece dos acciones: acknowledge ("Todo en orden") o abrir edición.
- *
- * @param {object}   props
- * @param {boolean}  props.isOpen
- * @param {object}   props.insumo         - insumo bajo revisión
- * @param {number}   props.diasAlerta
- * @param {boolean}  props.actionLoading
- * @param {Function} props.onAccion       - ('ok'|'editar') => void
- * @param {Function} props.onClose
- */
+import { CheckCircle2, PackageSearch, X } from 'lucide-react';
+
 export function RevisionModal({
   isOpen,
   insumo,
@@ -26,25 +15,57 @@ export function RevisionModal({
   if (!isOpen || !insumo) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#4A1521]/40 backdrop-blur-md">
-      <div className="bg-white rounded-2xl border border-amber-200 w-full max-w-sm shadow-xl overflow-hidden">
-
-        {/* Cabecera */}
-        <div className="p-5 bg-amber-50/60 border-b border-amber-100 flex items-start gap-3">
-          <span className="text-2xl p-2 bg-white rounded-xl shadow-sm flex-shrink-0">
-            {insumo.icono}
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm"
+      style={{ backgroundColor: 'rgba(42,27,20,0.30)' }}
+      onClick={onClose}
+    >
+      <div
+        className="card-morae w-full max-w-sm morae-scale-up"
+        onClick={e => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div
+          className="flex items-start gap-3 p-5 border-b"
+          style={{
+            backgroundColor: 'var(--morae-warning-bg)',
+            borderColor:     'var(--morae-warning-border)',
+          }}
+        >
+          <span
+            className="grid shrink-0 place-items-center rounded-full"
+            style={{ width: 40, height: 40, backgroundColor: 'white' }}
+          >
+            <span className="text-xl">{insumo.icono || '🍮'}</span>
           </span>
-          <div>
-            <h3 className="font-serif font-bold text-base text-[#4A1521]">{insumo.nombre}</h3>
-            <p className="text-[11px] text-amber-700 font-medium mt-0.5">
-              ⚠️ Sin compra registrada en más de {diasAlerta} días
+          <div className="flex-1 min-w-0">
+            <h3
+              className="font-serif text-lg leading-tight"
+              style={{ color: 'var(--morae-espresso)' }}
+            >
+              {insumo.nombre}
+            </h3>
+            <p
+              className="text-xs font-medium mt-0.5"
+              style={{ color: 'var(--morae-warning-text)' }}
+            >
+              Sin compra registrada hace más de {diasAlerta} días
             </p>
           </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="shrink-0"
+            style={{ color: 'var(--morae-warning-text)' }}
+            aria-label="Cerrar"
+          >
+            <X size={16} strokeWidth={1.8} />
+          </button>
         </div>
 
         {/* Opciones */}
         <div className="p-5 space-y-3">
-          <p className="text-xs text-[#4A1521]/70 leading-relaxed">
+          <p className="text-xs" style={{ color: 'var(--morae-text-muted)' }}>
             ¿Cuál es el estado actual de este insumo?
           </p>
 
@@ -52,13 +73,24 @@ export function RevisionModal({
             type="button"
             disabled={actionLoading}
             onClick={() => onAccion('ok')}
-            className="w-full flex items-start gap-3 p-3.5 bg-[#F9F6F0] hover:bg-[#C18276]/8
-              border border-[#C18276]/15 hover:border-[#C18276]/30 rounded-xl transition-all text-left"
+            className="w-full flex items-start gap-3 p-4 rounded-md text-left transition-colors"
+            style={{
+              backgroundColor: 'var(--morae-champagne)',
+              border:          '1px solid var(--morae-border-soft)',
+            }}
+            onMouseEnter={e => e.currentTarget.style.borderColor = 'var(--morae-border)'}
+            onMouseLeave={e => e.currentTarget.style.borderColor = 'var(--morae-border-soft)'}
           >
-            <span className="text-lg mt-0.5">✅</span>
+            <CheckCircle2
+              size={18} strokeWidth={1.6}
+              className="shrink-0 mt-0.5"
+              style={{ color: 'var(--morae-success-text)' }}
+            />
             <div>
-              <p className="text-xs font-bold text-[#4A1521]">Todo en orden</p>
-              <p className="text-[10px] text-[#C18276] mt-0.5">
+              <p className="text-xs font-semibold" style={{ color: 'var(--morae-espresso)' }}>
+                Todo en orden
+              </p>
+              <p className="text-xs mt-0.5" style={{ color: 'var(--morae-text-muted)' }}>
                 El insumo está disponible. Registra la revisión y quita la alerta.
               </p>
             </div>
@@ -68,32 +100,42 @@ export function RevisionModal({
             type="button"
             disabled={actionLoading}
             onClick={() => onAccion('editar')}
-            className="w-full flex items-start gap-3 p-3.5 bg-[#F9F6F0] hover:bg-[#4A1521]/5
-              border border-[#C18276]/15 hover:border-[#4A1521]/20 rounded-xl transition-all text-left"
+            className="w-full flex items-start gap-3 p-4 rounded-md text-left transition-colors"
+            style={{
+              backgroundColor: 'var(--morae-champagne)',
+              border:          '1px solid var(--morae-border-soft)',
+            }}
+            onMouseEnter={e => e.currentTarget.style.borderColor = 'var(--morae-border)'}
+            onMouseLeave={e => e.currentTarget.style.borderColor = 'var(--morae-border-soft)'}
           >
-            <span className="text-lg mt-0.5">📦</span>
+            <PackageSearch
+              size={18} strokeWidth={1.6}
+              className="shrink-0 mt-0.5"
+              style={{ color: 'var(--morae-terracota)' }}
+            />
             <div>
-              <p className="text-xs font-bold text-[#4A1521]">Necesito actualizar stock</p>
-              <p className="text-[10px] text-[#C18276] mt-0.5">
+              <p className="text-xs font-semibold" style={{ color: 'var(--morae-espresso)' }}>
+                Necesito actualizar stock
+              </p>
+              <p className="text-xs mt-0.5" style={{ color: 'var(--morae-text-muted)' }}>
                 Abre el formulario de edición para registrar una nueva compra.
               </p>
             </div>
           </button>
         </div>
 
-        {/* Pie */}
+        {/* Footer */}
         <div className="px-5 pb-5">
           <button
             type="button"
             onClick={onClose}
-            className="w-full py-2 text-xs text-[#C18276] hover:text-[#4A1521] font-medium transition-colors"
+            className="btn-morae-ghost w-full justify-center"
           >
             Cancelar
           </button>
         </div>
-
       </div>
     </div>
   );
 }
-/* [END OF MODIFICATION]: RevisionModal — acknowledge de alertas de inactividad */
+/* [END OF MODIFICATION]: RevisionModal v3 — editorial Morae unificado */

@@ -10,10 +10,10 @@
  * @example
  * import { useInsumos, useInsumoForm, CATEGORIAS } from '@/features/almacen';
  */
-export { useInsumos }     from './hooks/useInsumos';
-export { useInsumoForm }  from './hooks/useInsumoForm';
+export { useInsumos }             from './hooks/useInsumos';
+export { useInsumoForm }          from './hooks/useInsumoForm';
 export { InsumoCard }             from './components/InsumoCard';
-export { InsumoFormAccordion }    from './components/InsumoFormAccordion';
+export { InsumoDrawer }           from './components/InsumoDrawer';
 export { HistorialModal }         from './components/HistorialModal';
 export { RevisionModal }          from './components/RevisionModal';
 export {
