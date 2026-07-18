@@ -1,7 +1,20 @@
 /* [FILE]: src/index.css
    [ROLE_STATE]: /FRONTEND
-   [SKILL_ACTIVO]: UI-UX-PRO-MAX — Rediseño visual unificado Morae v3
+   [SKILL_ACTIVO]: SecurityReview aplicado a Accesibilidad — Fase 3 WCAG AA
 */
+/**
+ * SWEET CONTROL - CORE ARCHITECT
+ * ------------------------------------------------------------
+ * ✨ NOTA FRONTEND: .badge-morae — el token terracota oscurecido NO
+ * alcanza a pasar AA sobre terracota-soft (fondo claro fijo del
+ * badge): 2.69:1 → apenas 3.53:1 con el nuevo terracota, sigue
+ * fallando texto pequeño (9-10px). Oscurecer terracota lo suficiente
+ * para pasar sobre ESTE fondo específico lo dejaría marrón apagado.
+ * Fix correcto: texto a var(--morae-vino) — 10.9:1 sobre
+ * terracota-soft, mismo patrón ya usado en el resto del sistema
+ * para texto de alto contraste sobre fondos claros de marca.
+ * ------------------------------------------------------------
+ */
 /**
  * SWEET CONTROL — Motor de diseño Morae v3 Editorial.
  * Tipografías: DM Serif Display (serif) + Fira Sans (sans).
@@ -10,6 +23,7 @@
 
 /* ── Tipografías ─────────────────────────────────────────────── */
 @import "@fontsource/dm-serif-display/400.css";
+@import "@fontsource/playfair-display/400.css";
 @import "@fontsource/fira-sans/400.css";
 @import "@fontsource/fira-sans/500.css";
 @import "@fontsource/fira-sans/600.css";
@@ -20,8 +34,12 @@
 
 /* ── Registro de fuentes en Tailwind v4 ─────────────────────── */
 @theme {
-  --font-serif: 'DM Serif Display', 'Playfair Display', serif;
-  --font-sans:  'Fira Sans', 'Inter', system-ui, sans-serif;
+  --font-serif:    'DM Serif Display', 'Playfair Display', serif;
+  --font-sans:     'Fira Sans', 'Inter', system-ui, sans-serif;
+  /* Acento de marca — títulos H1 de módulo, tabs superiores de sección,
+     KPIs y números de costos. Nunca reemplaza a --font-serif; es un
+     token aparte, aditivo. Genera la utilidad Tailwind `font-playfair`. */
+  --font-playfair: 'Playfair Display', 'DM Serif Display', serif;
 }
 
 @layer base {
@@ -213,7 +231,7 @@
     align-items: center;
     padding: 2px 8px;
     background-color: var(--morae-secondary);
-    color: var(--morae-terracota);
+    color: var(--morae-vino);
     font-family: var(--morae-font-sans);
     font-size: 9px;
     font-weight: 500;

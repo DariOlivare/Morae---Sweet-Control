@@ -122,7 +122,7 @@ export default function SelectorReceta({
                       Base: {receta.cantidad_base} u. {receta.categoria ? `· ${receta.categoria}` : ''}
                     </p>
                     <div className="flex items-center justify-between mt-2">
-                      <span className="text-xs font-semibold" style={{ color: acento }}>
+                      <span className="text-xs font-semibold" style={{ color: 'var(--morae-terracota)' }}>
                         ${(receta.costo_por_unidad ?? 0).toLocaleString('es-CO', { maximumFractionDigits: 0 })} /u
                       </span>
                       {seleccionada && (

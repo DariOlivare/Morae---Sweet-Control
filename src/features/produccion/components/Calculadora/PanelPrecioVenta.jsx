@@ -132,7 +132,7 @@ export default function PanelPrecioVenta({
           style={{ backgroundColor: 'var(--morae-ivory)' }}
         >
           <span className="text-sm font-medium" style={{ color: 'var(--morae-espresso)' }}>Precio por unidad</span>
-          <span className="font-serif text-xl" style={{ color: 'var(--morae-espresso)' }}>
+          <span className="font-playfair text-xl" style={{ color: 'var(--morae-espresso)' }}>
             ${precioCalculado.toLocaleString('es-CO')}
           </span>
         </div>

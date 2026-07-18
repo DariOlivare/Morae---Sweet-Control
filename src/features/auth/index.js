@@ -1,17 +1,10 @@
 /* [FILE]: src/features/auth/index.js
    [ROLE_STATE]: /FRONTEND
-   [SKILL_ACTIVO]: Ninguno
+   [SKILL_ACTIVO]: CodeReview — agrega export de useLoginForm (nuevo hook público del feature)
 */
-/**
- * @module features/auth
- * @description Barrel export del feature de autenticación.
- * Importar siempre desde '@/features/auth', nunca desde sub-rutas internas.
- *
- * @example
- * import { useAuth, useInactividad, LOGIN_TIMEOUT_MS } from '@/features/auth';
- */
 export { useAuth }        from './hooks/useAuth';
 export { useInactividad } from './hooks/useInactividad';
+export { useLoginForm }   from './hooks/useLoginForm';
 export {
   loginConUsername,
   cerrarSesion,
@@ -25,4 +18,5 @@ export {
   INACTIVIDAD_TIMEOUT_MS,
   ROL_FALLBACK,
 } from './constants';
-/* [END OF MODIFICATION]: Barrel export de auth */
+/* [END OF MODIFICATION]: barrel de auth — agrega useLoginForm como
+   export público del feature, mismo patrón que useAuth/useInactividad. */

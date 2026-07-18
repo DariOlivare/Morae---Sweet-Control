@@ -21,4 +21,4 @@ export {
   COLORES_ACENTO,
   FORM_INICIAL,
 } from './constants';
-/* [END OF MODIFICATION]: Barrel export de recetario */
+/* [END OF MODIFICATION]: index-recetario.js — agrega COLORES_ACENTO, usado ahora por el feature analisis */

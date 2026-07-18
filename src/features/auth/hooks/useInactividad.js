@@ -9,7 +9,7 @@
  * @param {number} [tiempoLimiteMs]
  */
 import { useEffect, useRef, useContext, useCallback } from 'react';
-import { AuthContext } from '@/context/AuthContext';
+import { AuthContext } from '@/context/authContextObject';
 import { INACTIVIDAD_TIMEOUT_MS } from '../constants';
 
 const EVENTOS = ['mousemove', 'keydown', 'click', 'scroll', 'touchstart', 'focus'];

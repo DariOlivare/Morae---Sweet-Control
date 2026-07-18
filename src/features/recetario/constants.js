@@ -1,13 +1,15 @@
 /* [FILE]: src/features/recetario/constants.js
    [ROLE_STATE]: /FRONTEND
-   [SKILL_ACTIVO]: Ninguno
+   [SKILL_ACTIVO]: BugFix — cross-save: TAMANO_PAGINA_RECETARIO no se guardó en el archivo real
 */
-/**
- * @module recetario/constants
- * @description Valores fijos del módulo Recetario Maestro.
- */
-
 export const BORRADOR_KEY = 'morae_receta_borrador';
+
+/** Taxonomía de filtro para el generador de ideas IA (DT-16 Inspiración).
+ *  [HEURÍSTICA] — valores iniciales curados, ampliables sin romper nada
+ *  (son solo strings comparados por igualdad, no un enum de DB). */
+export const TEMPORADAS_INSPIRACION = ['Verano', 'Invierno', 'Todo el año'];
+export const DIFICULTADES_INSPIRACION = ['Fácil', 'Media', 'Avanzada'];
+export const OCASIONES_INSPIRACION = ['Diario', 'Fiesta', 'Regalo'];
 
 export const CATEGORIAS_RECETA = [
   'Todos', 'Repostería', 'Gelatinas', 'Mini Donas',
@@ -60,4 +62,17 @@ export const FORM_INICIAL = {
   preparacion:      '',
   ingredientes:     [],
 };
-/* [END OF MODIFICATION]: Constantes del módulo recetario centralizadas */
+
+/**
+ * Registros por página en el grid de Recetario. Cards más altas que
+ * las de Almacén (layout lg:grid-cols-2) — página más pequeña para
+ * no generar scroll excesivo por carga.
+ */
+export const TAMANO_PAGINA_RECETARIO = 4;
+
+/** Límites de la Edge Function sugerir_ideas_receta — deben coincidir
+ *  exactamente con CANTIDAD_IDEAS_MIN/MAX en supabase/functions/sugerir_ideas_receta/index.ts */
+export const CANTIDAD_IDEAS_MIN = 1;
+export const CANTIDAD_IDEAS_MAX = 5;
+export const CANTIDAD_IDEAS_DEFAULT = 3;
+/* [END OF MODIFICATION]: TAMANO_PAGINA_RECETARIO — export faltante agregado */

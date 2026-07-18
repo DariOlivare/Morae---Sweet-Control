@@ -99,7 +99,7 @@ export default function ResumenCostos({
                 <p className="font-semibold text-sm" style={{ color: 'var(--morae-terracota)' }}>Costo total del lote</p>
                 <p className="text-xs mt-0.5" style={{ color: 'var(--morae-text-muted)' }}>{unidades} unidades</p>
               </div>
-              <p className="font-serif text-2xl" style={{ color: 'var(--morae-espresso)' }}>{fmt(costoTotal)}</p>
+              <p className="font-playfair text-2xl" style={{ color: 'var(--morae-espresso)' }}>{fmt(costoTotal)}</p>
             </div>
 
             {/* Bloque destacado: precio configurado + ganancia */}
@@ -109,7 +109,7 @@ export default function ResumenCostos({
             >
               <p className="data-label-morae mb-1">Precio de venta · margen {margen}%</p>
               <div className="flex justify-between items-baseline">
-                <span className="font-serif text-2xl" style={{ color: 'var(--morae-espresso)' }}>{fmt(precioUnitario)}</span>
+                <span className="font-playfair text-2xl" style={{ color: 'var(--morae-espresso)' }}>{fmt(precioUnitario)}</span>
                 <span className="text-xs" style={{ color: 'var(--morae-text-muted)' }}>por unidad</span>
               </div>
               <div className="flex justify-between items-center mt-2 pt-2" style={{ borderTop: '1px solid var(--morae-border-soft)' }}>

@@ -53,7 +53,7 @@ export default function DesgloseInsumos({ costoInfo = [], cargando }) {
         <div className="grid grid-cols-[1fr_auto_auto] gap-4 py-3">
           <span className="data-label-morae">Subtotal insumos</span>
           <span />
-          <span className="font-serif text-lg text-right" style={{ color: 'var(--morae-espresso)' }}>
+          <span className="font-playfair text-lg text-right" style={{ color: 'var(--morae-espresso)' }}>
             {fmt(subtotal)}
           </span>
         </div>

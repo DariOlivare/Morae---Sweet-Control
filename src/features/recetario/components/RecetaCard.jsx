@@ -1,6 +1,6 @@
 /* [FILE]: src/features/recetario/components/RecetaCard.jsx
    [ROLE_STATE]: /FRONTEND
-   [SKILL_ACTIVO]: UI-UX-PRO-MAX — Fix interacción: sin click global, solo botones explícitos
+   [SKILL_ACTIVO]: UI-UX-PRO-MAX — Fix definitivo de espaciado mediante mt-auto
 */
 import { memo, useState } from 'react';
 import { ArrowUpRight, Pencil, Trash2 } from 'lucide-react';
@@ -18,15 +18,15 @@ function RecetaCardBase({ receta, userRole, actionLoading, onEdit, onSimular, on
 
   return (
     <>
-      <article className="group card-morae flex morae-enter">
+      <article className="group card-morae flex morae-enter h-full">
 
         {/* Acento de color */}
         <div className="w-1 shrink-0" style={{ backgroundColor: acento }} />
 
         {/* Imagen / Placeholder */}
         <div
-          className="relative shrink-0 overflow-hidden"
-          style={{ width: 132, aspectRatio: '1/1' }}
+          className="relative shrink-0 overflow-hidden self-start"
+          style={{ width: 131, aspectRatio: '3/5' }}
         >
           {tieneImagen ? (
             <img
@@ -49,22 +49,22 @@ function RecetaCardBase({ receta, userRole, actionLoading, onEdit, onSimular, on
           )}
         </div>
 
-        {/* Contenido */}
-        <div className="flex-1 min-w-0 p-4 flex flex-col justify-between">
+        {/* Contenido: Cambiado a justify-start para controlar el flujo */}
+        <div className="flex-1 min-w-0 p-4 flex flex-col justify-start">
 
-          {/* Nombre + flecha (decorativa, ya no clicable) */}
+          {/* Bloque Superior: Nombre y Badges */}
           <div>
             <div
               className="flex items-start justify-between gap-2"
               style={{ minHeight: 30 }}
             >
-              <h3
+              <h2
                 className="font-serif text-lg leading-tight line-clamp-1"
                 title={receta.nombre}
                 style={{ color: 'var(--morae-espresso)' }}
               >
                 {receta.nombre}
-              </h3>
+              </h2>
               <ArrowUpRight
                 size={16} strokeWidth={1.6}
                 className="shrink-0 mt-1 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
@@ -87,11 +87,25 @@ function RecetaCardBase({ receta, userRole, actionLoading, onEdit, onSimular, on
                 }}
               />
             </div>
+            
+            {!producible && (
+              <p
+                className="flex items-center gap-1.5 mt-2 text-xs px-2 py-1 rounded"
+                style={{
+                  backgroundColor: 'var(--morae-warning-bg)',
+                  color:           'var(--morae-warning-text)',
+                  border:          '1px solid var(--morae-warning-border)',
+                }}
+              >
+                <span aria-hidden="true">⚠</span>
+                Falta: <strong>{receta.ingrediente_limitante || 'revisar insumos'}</strong>
+              </p>
+            )}
           </div>
 
-          {/* Datos financieros */}
+          {/* Datos financieros: mt-auto empuja de manera uniforme este bloque y el de acciones hacia abajo */}
           <div
-            className="grid grid-cols-3 gap-2 mt-3 pt-3"
+            className="grid grid-cols-3 gap-2 mt-auto pt-3"
             style={{ borderTop: '1px solid var(--morae-border-soft)' }}
           >
             <div>
@@ -114,7 +128,7 @@ function RecetaCardBase({ receta, userRole, actionLoading, onEdit, onSimular, on
             </div>
           </div>
 
-          {/* Acciones — explícitas, aparecen en hover, sin click global en la card */}
+          {/* Acciones — Al no haber justify-between, mantiene una distancia simétrica perfecta con los datos financieros */}
           <div
             className="flex items-center justify-between gap-1 mt-3 pt-3 opacity-0 group-hover:opacity-100
                        transition-opacity duration-200"

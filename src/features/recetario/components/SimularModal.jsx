@@ -1,10 +1,27 @@
 /* [FILE]: src/features/recetario/components/SimularModal.jsx
    [ROLE_STATE]: /FRONTEND
-   [SKILL_ACTIVO]: UI-UX-PRO-MAX — Rediseño editorial Morae v3
+   [SKILL_ACTIVO]: CodeReview — DT-MODULARIZACIÓN 2ª ronda: 299 → orquestador + 3 archivos nuevos
 */
+/**
+ * SWEET CONTROL - CORE ARCHITECT
+ * ------------------------------------------------------------
+ * ✨ NOTA FRONTEND: Refactor estructural — SimularModal.jsx pasó de
+ *    299 líneas a este orquestador. Los cálculos financieros de
+ *    proyección viven en calcularProyeccionVenta (proyeccionVenta.js,
+ *    testeada), y cada tab pasa a su propio componente
+ *    (TabVerReceta.jsx / TabSimularEscala.jsx). El orquestador conserva
+ *    los 2 useState (tabActiva, margenGanancia), el header, la
+ *    navegación de tabs con underline animado, y el footer. Cero
+ *    cambios de comportamiento observable.
+ * ------------------------------------------------------------
+ */
 import { useState } from 'react';
 import { X } from 'lucide-react';
 import { PRESENTACIONES } from '../constants';
+import { calcularProyeccionVenta } from '../utils/proyeccionVenta';
+import { useModalAccesible } from '@/shared/hooks/useModalAccesible';
+import { TabVerReceta } from './TabVerReceta';
+import { TabSimularEscala } from './TabSimularEscala';
 
 export function SimularModal({
   receta, cantidadSim, resultadoSim, simLoading,
@@ -13,17 +30,19 @@ export function SimularModal({
 }) {
   const [tabActiva, setTabActiva] = useState('ver');
   const [margenGanancia, setMargenGanancia] = useState(30);
+  const { containerRef, titleId } = useModalAccesible(!!receta, onClose);
 
   if (!receta) return null;
 
-  const presentacion = PRESENTACIONES.find(p => p.value === receta.tipo_presentacion);
-  const costoUnitarioBase   = parseFloat(receta.costo_por_unidad || 0);
-  const precioVentaUnitario = margenGanancia < 100 ? costoUnitarioBase / (1 - margenGanancia / 100) : 0;
-  const gananciaPorUnidad   = precioVentaUnitario - costoUnitarioBase;
-  const costoProyectado     = resultadoSim ? parseFloat(resultadoSim.costo_total_proyectado || 0) : 0;
-  const cantidadNum         = parseFloat(cantidadSim) || 0;
-  const precioVentaTotal    = precioVentaUnitario * cantidadNum;
-  const gananciaTotalProyec = gananciaPorUnidad * cantidadNum;
+  const presentacion       = PRESENTACIONES.find(p => p.value === receta.tipo_presentacion);
+  const costoUnitarioBase  = parseFloat(receta.costo_por_unidad || 0);
+  const costoProyectado    = resultadoSim ? parseFloat(resultadoSim.costo_total_proyectado || 0) : 0;
+  const cantidadNum        = parseFloat(cantidadSim) || 0;
+
+  const {
+    precioVentaUnitario, gananciaPorUnidad,
+    precioVentaTotal, gananciaTotalProyec,
+  } = calcularProyeccionVenta({ costoUnitarioBase, margenGanancia, cantidadNum });
 
   const TABS = [
     { id: 'ver',     label: 'Ver receta' },
@@ -36,7 +55,14 @@ export function SimularModal({
       style={{ backgroundColor: 'rgba(42,27,20,0.30)' }}
       onClick={onClose}
     >
-      <div className="card-morae w-full max-w-lg morae-scale-up" onClick={e => e.stopPropagation()}>
+      <div
+        ref={containerRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className="card-morae w-full max-w-lg morae-scale-up"
+        onClick={e => e.stopPropagation()}
+      >
 
         {/* Header */}
         <div
@@ -87,203 +113,34 @@ export function SimularModal({
           })}
         </div>
 
-        {/* Cuerpo */}
+        {/* Cuerpo — delega a la tab activa */}
         <div className="p-5 max-h-[60vh] overflow-y-auto no-scrollbar space-y-4">
-
           {tabActiva === 'ver' && (
-            <>
-              <div
-                className="grid grid-cols-2 gap-4 p-4 rounded-md"
-                style={{ backgroundColor: 'var(--morae-ivory)', border: '1px solid var(--morae-border-soft)' }}
-              >
-                <div>
-                  <p className="data-label-morae">Costo base total</p>
-                  <p className="font-serif text-lg mt-0.5" style={{ color: 'var(--morae-espresso)' }}>
-                    ${parseFloat(receta.costo_total_base || 0).toLocaleString('es-CO', { minimumFractionDigits: 2 })}
-                  </p>
-                </div>
-                <div>
-                  <p className="data-label-morae">Costo por unidad</p>
-                  <p className="font-serif text-lg mt-0.5" style={{ color: 'var(--morae-espresso)' }}>
-                    ${costoUnitarioBase.toLocaleString('es-CO', { minimumFractionDigits: 2 })}
-                  </p>
-                </div>
-              </div>
-
-              {ingredientesBase.length > 0 && (
-                <div>
-                  <p className="eyebrow-morae mb-2">Ingredientes para {receta.cantidad_base} unidades</p>
-                  <div className="space-y-1.5">
-                    {ingredientesBase.map(ing => (
-                      <div
-                        key={ing.insumo_id}
-                        className="flex items-center justify-between px-3 py-2 rounded-md text-xs"
-                        style={{ backgroundColor: 'var(--morae-champagne)' }}
-                      >
-                        <span className="flex items-center gap-2">
-                          <span>{ing.icono}</span>
-                          <span style={{ color: 'var(--morae-espresso)' }}>{ing.nombre}</span>
-                        </span>
-                        <span style={{ color: 'var(--morae-terracota)' }} className="font-semibold">
-                          {parseFloat(ing.cantidad_requerida).toLocaleString('es-CO')} {ing.unidad_medida}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {receta.preparacion && (
-                <div>
-                  <p className="eyebrow-morae mb-2">Preparación</p>
-                  <div
-                    className="p-3 rounded-md"
-                    style={{ backgroundColor: 'var(--morae-champagne)', border: '1px solid var(--morae-border-soft)' }}
-                  >
-                    <p
-                      className="text-xs leading-relaxed whitespace-pre-line"
-                      style={{ color: 'var(--morae-text-muted)' }}
-                    >
-                      {receta.preparacion}
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              {!receta.preparacion && ingredientesBase.length === 0 && (
-                <p className="text-center py-6 text-xs italic" style={{ color: 'var(--morae-text-muted)' }}>
-                  Esta receta aún no tiene ingredientes ni preparación registrados.
-                </p>
-              )}
-            </>
+            <TabVerReceta
+              receta={receta}
+              presentacion={presentacion}
+              costoUnitarioBase={costoUnitarioBase}
+              ingredientesBase={ingredientesBase}
+            />
           )}
 
           {tabActiva === 'simular' && (
-            <>
-              <div>
-                <label className="eyebrow-morae block mb-2">Simular para cuántas unidades</label>
-                <div className="flex gap-2">
-                  <input
-                    type="number"
-                    min={receta.cantidad_base} step={receta.cantidad_base}
-                    value={cantidadSim}
-                    onChange={e => onCantidadChange(e.target.value)}
-                    onKeyDown={e => ['e','E','+','-'].includes(e.key) && e.preventDefault()}
-                    className="input-morae-box flex-1"
-                  />
-                  <button
-                    type="button"
-                    disabled={simLoading}
-                    onClick={onSimular}
-                    className="btn-morae"
-                  >
-                    {simLoading ? '...' : 'Calcular'}
-                  </button>
-                </div>
-                <p className="text-xs mt-1" style={{ color: 'var(--morae-text-muted)' }}>
-                  Mínimo: {receta.cantidad_base} unidades (cantidad base)
-                </p>
-              </div>
-
-              <div
-                className="p-4 rounded-md space-y-3"
-                style={{ backgroundColor: 'var(--morae-ivory)', border: '1px solid var(--morae-border-soft)' }}
-              >
-                <div className="flex justify-between items-center">
-                  <p className="eyebrow-morae">Margen de ganancia</p>
-                  <span className="font-serif text-lg" style={{ color: 'var(--morae-espresso)' }}>{margenGanancia}%</span>
-                </div>
-                <input
-                  type="range" min="0" max="90" step="5"
-                  value={margenGanancia}
-                  onChange={e => setMargenGanancia(Number(e.target.value))}
-                  className="w-full cursor-pointer"
-                  style={{ accentColor: 'var(--morae-terracota)' }}
-                />
-                <div className="grid grid-cols-2 gap-2 pt-1">
-                  <div className="p-2.5 rounded-md" style={{ backgroundColor: 'var(--morae-champagne)' }}>
-                    <p className="data-label-morae">Precio venta / u.</p>
-                    <p className="text-sm font-semibold mt-0.5" style={{ color: 'var(--morae-espresso)' }}>
-                      ${precioVentaUnitario.toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </p>
-                  </div>
-                  <div className="p-2.5 rounded-md" style={{ backgroundColor: 'var(--morae-champagne)' }}>
-                    <p className="data-label-morae">Ganancia / u.</p>
-                    <p className="text-sm font-semibold mt-0.5" style={{ color: 'var(--morae-success-text)' }}>
-                      ${gananciaPorUnidad.toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {resultadoSim && (
-                <div className="space-y-3">
-                  <div
-                    className="flex items-center justify-between p-3 rounded-md"
-                    style={{ backgroundColor: 'rgba(193,112,96,0.06)', border: '1px solid var(--morae-border-soft)' }}
-                  >
-                    <div>
-                      <p className="data-label-morae">Costo proyectado</p>
-                      <p className="font-serif text-lg" style={{ color: 'var(--morae-espresso)' }}>
-                        ${costoProyectado.toLocaleString('es-CO', { minimumFractionDigits: 2 })}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <p className="data-label-morae">Factor escala</p>
-                      <p className="text-base font-semibold" style={{ color: 'var(--morae-espresso)' }}>
-                        ×{parseFloat(resultadoSim.factor_escala).toFixed(2)}
-                      </p>
-                    </div>
-                  </div>
-
-                  {cantidadNum > 0 && (
-                    <div className="grid grid-cols-2 gap-2">
-                      <div className="p-3 rounded-md" style={{ backgroundColor: 'var(--morae-success-bg)', border: '1px solid var(--morae-success-border)' }}>
-                        <p className="data-label-morae" style={{ color: 'var(--morae-success-text)', opacity: 0.7 }}>Venta total</p>
-                        <p className="text-sm font-semibold mt-0.5" style={{ color: 'var(--morae-success-text)' }}>
-                          ${precioVentaTotal.toLocaleString('es-CO', { minimumFractionDigits: 2 })}
-                        </p>
-                      </div>
-                      <div className="p-3 rounded-md" style={{ backgroundColor: 'var(--morae-success-bg)', border: '1px solid var(--morae-success-border)' }}>
-                        <p className="data-label-morae" style={{ color: 'var(--morae-success-text)', opacity: 0.7 }}>Ganancia total</p>
-                        <p className="text-sm font-semibold mt-0.5" style={{ color: 'var(--morae-success-text)' }}>
-                          ${gananciaTotalProyec.toLocaleString('es-CO', { minimumFractionDigits: 2 })}
-                        </p>
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="space-y-2">
-                    <p className="eyebrow-morae">Ingredientes para {cantidadSim} unidades</p>
-                    {(resultadoSim.ingredientes || []).map(ing => (
-                      <div
-                        key={ing.insumo_id}
-                        className="flex items-center justify-between p-2.5 rounded-md text-xs"
-                        style={{
-                          backgroundColor: ing.stock_suficiente ? 'var(--morae-champagne)' : 'var(--morae-error-bg)',
-                          border: `1px solid ${ing.stock_suficiente ? 'var(--morae-border-soft)' : 'var(--morae-error-border)'}`,
-                        }}
-                      >
-                        <span className="flex items-center gap-1.5">
-                          <span>{ing.icono}</span>
-                          <span style={{ color: 'var(--morae-espresso)' }}>{ing.nombre}</span>
-                        </span>
-                        <div className="text-right">
-                          <p className="font-semibold" style={{ color: ing.stock_suficiente ? 'var(--morae-espresso)' : 'var(--morae-error-text)' }}>
-                            {parseFloat(ing.cantidad_escalada).toLocaleString('es-CO')} {ing.unidad_medida}
-                          </p>
-                          {!ing.stock_suficiente && (
-                            <p style={{ color: 'var(--morae-error-text)', fontSize: 10 }}>
-                              Stock: {ing.stock_disponible} {ing.unidad_medida}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </>
+            <TabSimularEscala
+              receta={receta}
+              cantidadSim={cantidadSim}
+              onCantidadChange={onCantidadChange}
+              onSimular={onSimular}
+              simLoading={simLoading}
+              margenGanancia={margenGanancia}
+              setMargenGanancia={setMargenGanancia}
+              precioVentaUnitario={precioVentaUnitario}
+              gananciaPorUnidad={gananciaPorUnidad}
+              resultadoSim={resultadoSim}
+              costoProyectado={costoProyectado}
+              cantidadNum={cantidadNum}
+              precioVentaTotal={precioVentaTotal}
+              gananciaTotalProyec={gananciaTotalProyec}
+            />
           )}
         </div>
 
@@ -297,4 +154,7 @@ export function SimularModal({
     </div>
   );
 }
-/* [END OF MODIFICATION]: SimularModal v3 — misma lógica, piel editorial */
+/* [END OF MODIFICATION]: SimularModal.jsx v4 — 299 → ~140 líneas.
+   TabVerReceta.jsx, TabSimularEscala.jsx y calcularProyeccionVenta
+   (testeada en proyeccionVenta.test.js) extraídos. Mismo contrato de
+   props exacto hacia Recetas.jsx — cero cambios ahí. */

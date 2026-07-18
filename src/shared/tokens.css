@@ -1,7 +1,31 @@
 /* [FILE]: src/shared/tokens.css
    [ROLE_STATE]: /FRONTEND
-   [SKILL_ACTIVO]: UI-UX-PRO-MAX — Rediseño visual unificado Morae v3
+   [SKILL_ACTIVO]: SecurityReview aplicado a Accesibilidad — Fase 3 WCAG AA, contraste de color
 */
+/**
+ * SWEET CONTROL - CORE ARCHITECT
+ * ------------------------------------------------------------
+ * ✨ NOTA FRONTEND: Fase 3 WCAG — 2 tokens oscurecidos tras auditoría
+ * estática de contraste (fórmula de luminancia relativa WCAG sobre
+ * los hex reales del sistema, no estimación visual):
+ *
+ * --morae-warm-gray: #8C7B74 → #7A6A62
+ * (3.88:1 → 4.96:1 sobre --morae-champagne, pasa AA texto normal)
+ *
+ * --morae-terracota:  #C17060 → #A85E50
+ * (3.51:1 texto / 3.65:1 botón blanco → 4.60:1 / 4.79:1)
+ * Reutiliza el valor que ya existía como --morae-primary-hover
+ * (misma familia cromática, ya validado visualmente en hover).
+ *
+ * --morae-primary-hover: #A85E50 → #8F5044 (nuevo, -15% luminosidad)
+ * Necesario porque --morae-terracota absorbió el valor anterior
+ * del hover — sin este cambio, hover y estado base quedarían
+ * idénticos (sin feedback visual de interacción).
+ *
+ * Pendiente aparte (NO en este cambio): badge-morae necesita
+ * corrección de CLASE, no de token — ver index.css.
+ * ------------------------------------------------------------
+ */
 /**
  * @module shared/tokens
  * @description Tokens de diseño Morae — v3 Editorial.
@@ -19,21 +43,21 @@
   /* ── Paleta base (hex — para uso directo en JSX) ────────── */
   --morae-vino:          #4A1521;
   --morae-vino-hover:    #3A1019;
-  --morae-terracota:     #C17060;   /* Ligeramente ajustado al canon Lovable */
+  --morae-terracota:     #A85E50;   /* WCAG AA fix (Fase 3) — antes #C17060, 3.51:1 → 4.60:1 sobre champagne */
   --morae-terracota-soft:#EDD9D3;   /* Secondary — fondo nav activo, badges */
   --morae-champagne:     #FDFAF5;   /* Background principal */
   --morae-ivory:         #FEFEFC;   /* Card surface */
   --morae-espresso:      #2A1B14;   /* Foreground / texto principal */
-  --morae-warm-gray:     #8C7B74;   /* Muted foreground */
+  --morae-warm-gray:     #7A6A62;   /* Muted foreground — WCAG AA fix (Fase 3), antes #8C7B74, 3.88:1 → 4.96:1 */
 
   /* ── Semánticos (mapean al sistema de Lovable) ──────────── */
   --morae-bg:            var(--morae-champagne);
   --morae-surface-card:  var(--morae-ivory);
   --morae-text-primary:  var(--morae-espresso);
   --morae-text-muted:    var(--morae-warm-gray);
-  --morae-text-soft:     rgba(42, 27, 20, 0.55);
+  --morae-text-soft:     rgba(42, 27, 20, 0.65);   /* WCAG AA fix (Fase 3) — antes alpha 0.55 (3.75:1), ahora 0.65 (5.11:1) sobre champagne */
   --morae-primary:       var(--morae-terracota);
-  --morae-primary-hover: #A85E50;
+  --morae-primary-hover: #8F5044;   /* Nuevo hover — el valor anterior fue absorbido por --morae-terracota (fix WCAG) */
   --morae-secondary:     var(--morae-terracota-soft);
 
   /* ── Bordes ─────────────────────────────────────────────── */

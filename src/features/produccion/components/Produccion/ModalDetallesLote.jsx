@@ -3,10 +3,13 @@
    [SKILL_ACTIVO]: Ninguno — agrega descarga de ficha PDF para lotes ya registrados
 */
 import { Download } from 'lucide-react';
+import { useModalAccesible } from '@/shared/hooks/useModalAccesible';
 import { generarFichaPDF, descargarPDF, sanitizarNombreArchivo } from '../../services/pdfService';
 
 export default function ModalDetallesLote({ isOpen, onClose, lote, ingredientes, cargando }) {
+  const { containerRef, titleId } = useModalAccesible(isOpen && !!lote, onClose);
   if (!isOpen || !lote) return null;
+
   const fmt = (n) => `$${Number(n ?? 0).toLocaleString('es-CO', { minimumFractionDigits: 0 })}`;
   const ganancia = (lote.unidades_vendidas * lote.precio_unitario) - ((lote.unidades_vendidas / lote.unidades_producidas) * lote.costo_total);
 
@@ -43,14 +46,25 @@ export default function ModalDetallesLote({ isOpen, onClose, lote, ingredientes,
     descargarPDF(bytes, `${sanitizarNombreArchivo(lote.recetas?.nombre)} - ${lote.unidades_producidas} unidades - ${lote.codigo_lote}`);
   };
 
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm" style={{ backgroundColor: 'rgba(42,27,20,0.30)' }} onClick={onClose}>
-      <div className="card-morae w-full max-w-lg morae-scale-up" onClick={e => e.stopPropagation()}>
+      <div className="card-morae w-full max-w-lg morae-scale-up" ref={containerRef} role="dialog" aria-modal="true" aria-labelledby={titleId} onClick={e => e.stopPropagation()}>
         <div className="p-5 flex justify-between items-start" style={{ borderBottom: '1px solid var(--morae-border-soft)' }}>
-          <div>
-            <h2 className="font-serif text-lg" style={{ color: 'var(--morae-espresso)' }}>Detalles del lote</h2>
-            <p className="data-label-morae mt-1">{lote.codigo_lote} · {lote.recetas?.nombre}</p>
+          <div className="flex items-center gap-3 min-w-0">
+            {lote.recetas?.imagen_url ? (
+              <img
+                src={lote.recetas.imagen_url}
+                alt={lote.recetas.nombre}
+                className="rounded-md object-cover shrink-0"
+                style={{ width: 48, height: 48 }}
+              />
+            ) : (
+              <span className="text-3xl shrink-0">{lote.recetas?.icono ?? '🍰'}</span>
+            )}
+            <div className="min-w-0">
+              <h2 id={titleId} className="font-serif text-lg" style={{ color: 'var(--morae-espresso)' }}>Detalles del lote</h2>
+              <p className="data-label-morae mt-1">{lote.codigo_lote} · {lote.recetas?.nombre}</p>
+            </div>
           </div>
           <button onClick={onClose} style={{ color: 'var(--morae-text-muted)' }}>✕</button>
         </div>

@@ -3,6 +3,7 @@
    [SKILL_ACTIVO]: UI-UX-PRO-MAX — Rediseño editorial Morae v3
 */
 import { useState } from 'react';
+import { useModalAccesible } from '@/shared/hooks/useModalAccesible';
 
 export default function ModalConfirmarLote({
   isOpen, onClose, onConfirmar,
@@ -11,6 +12,15 @@ export default function ModalConfirmarLote({
   registrando,
 }) {
   const [notas, setNotas] = useState('');
+
+  const handleClose = () => {
+    if (registrando) return;
+    setNotas('');
+    onClose();
+  };
+
+  // Escape ahora pasa por la misma guarda: si registrando=true, no cierra.
+  const { containerRef, titleId } = useModalAccesible(isOpen && !!receta, handleClose);
 
   if (!isOpen || !receta) return null;
 
@@ -22,24 +32,18 @@ export default function ModalConfirmarLote({
     setNotas('');
   };
 
-  const handleClose = () => {
-    if (registrando) return;
-    setNotas('');
-    onClose();
-  };
-
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm"
       style={{ backgroundColor: 'rgba(42,27,20,0.30)' }}
       onClick={handleClose}
     >
-      <div className="card-morae w-full max-w-md morae-scale-up" onClick={e => e.stopPropagation()}>
+      <div className="card-morae w-full max-w-md morae-scale-up" ref={containerRef} role="dialog" aria-modal="true" aria-labelledby={titleId} onClick={e => e.stopPropagation()}>
 
         {/* Header */}
         <div className="px-6 py-5" style={{ borderBottom: '1px solid var(--morae-border-soft)' }}>
           <p className="eyebrow-morae mb-1">Última confirmación</p>
-          <h2 className="font-serif text-xl" style={{ color: 'var(--morae-espresso)' }}>
+          <h2 id={titleId} className="font-serif text-xl" style={{ color: 'var(--morae-espresso)' }}>
             ¿Registrar este lote?
           </h2>
           <p className="text-xs mt-1" style={{ color: 'var(--morae-text-muted)' }}>

@@ -41,6 +41,12 @@ export const UMBRAL_PERDIDA_CRITICA = 30;
 export const MAX_SIMULACIONES = 10;
 export const STORAGE_KEY_SIMULACIONES = 'morae_simulaciones_v1';
 
+/** Registros por página en los grids de Producción activa / Historial */
+export const TAMANO_PAGINA_LOTES = 9;
+
+/** Cantidad de lotes en el preview "En vitrina" de TabCalculadora — fijo, sin paginación real */
+export const TAMANO_PREVIEW_LOTES_ACTIVOS = 5;
+
 export const FILTROS_LOTE = [
   { value: 'todos',        label: 'Todos'          },
   { value: 'sin_ventas',   label: 'Sin ventas'     },

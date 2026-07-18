@@ -44,7 +44,7 @@ export default function MetricasHeader({ metricas, cargando }) {
           >
             <div>
               <p className="data-label-morae mb-1">{kpi.label}</p>
-              <p className="font-serif text-3xl sm:text-4xl" style={{ color: 'var(--morae-espresso)' }}>{kpi.valor}</p>
+              <p className="font-playfair text-3xl sm:text-4xl" style={{ color: 'var(--morae-espresso)' }}>{kpi.valor}</p>
               <p className="text-xs mt-1" style={{ color: kpi.colorSub ?? 'var(--morae-terracota)' }}>{kpi.sub}</p>
             </div>
             <div

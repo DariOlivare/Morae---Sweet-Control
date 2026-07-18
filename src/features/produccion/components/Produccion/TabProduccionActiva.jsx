@@ -1,20 +1,10 @@
 /* [FILE]: src/features/produccion/components/Produccion/TabProduccionActiva.jsx
    [ROLE_STATE]: /FRONTEND
-   [SKILL_ACTIVO]: CodeReview — extracción de Produccion.jsx (DT-MODULARIZACIÓN), sin cambio de lógica
+   [SKILL_ACTIVO]: CodeReview — DT-PAGINACION-PRODUCCION: agrega PaginacionMorae
 */
-/**
- * SWEET CONTROL - CORE ARCHITECT
- * ------------------------------------------------------------
- * 🔐 NOTA BACKEND: userRole se propaga a LoteCard tal como quedó
- *    establecido en el fix de RBAC visual (admin/operador pueden
- *    resolver lotes vencidos, visor solo visualiza). No se reintroduce
- *    el bug — esta prop es obligatoria, no opcional, en este punto.
- * ✨ NOTA FRONTEND: Tab "Producción activa" extraído de Produccion.jsx
- *    tal cual estaba — mismo grid responsive, mismos 3 estados
- *    (cargando / vacío / lista).
- * ------------------------------------------------------------
- */
 import LoteCard from './LoteCard';
+import { PaginacionMorae } from '@/shared/components/PaginacionMorae';
+import { TAMANO_PAGINA_LOTES } from '../../constants';
 
 export default function TabProduccionActiva({
   lotesActivos,
@@ -24,6 +14,9 @@ export default function TabProduccionActiva({
   onVerIngredientes,
   onRegistrarVenta,
   onResolverVencido,
+  pagina,
+  total,
+  onCambiarPagina,
 }) {
   return (
     <section className="px-6 pb-20 sm:px-10 lg:px-14">
@@ -46,9 +39,16 @@ export default function TabProduccionActiva({
           ))}
         </div>
       )}
+
+      <PaginacionMorae
+        pagina={pagina}
+        tamanoPagina={TAMANO_PAGINA_LOTES}
+        total={total}
+        onCambiarPagina={onCambiarPagina}
+        loading={cargando}
+      />
     </section>
   );
 }
-/* [END OF MODIFICATION]: TabProduccionActiva.jsx — extraído sin cambios
-   de lógica; userRole llega como prop explícita desde el orquestador,
-   preservando el fix de RBAC visual aplicado en la ronda anterior. */
+/* [END OF MODIFICATION]: TabProduccionActiva.jsx — agrega
+   <PaginacionMorae> debajo del grid. userRole/RBAC visual intacto. */

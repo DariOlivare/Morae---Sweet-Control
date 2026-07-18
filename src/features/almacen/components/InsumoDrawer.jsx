@@ -1,29 +1,33 @@
 /* [FILE]: src/features/almacen/components/InsumoDrawer.jsx
    [ROLE_STATE]: /FRONTEND
-   [SKILL_ACTIVO]: CodeReview — DT-MODULARIZACIÓN resuelta: split en 5 componentes + orquestador
+   [SKILL_ACTIVO]: CodeReview — DT-MODULARIZACIÓN 2ª ronda + useModalAccesible (Fase 2 WCAG)
 */
 /**
  * SWEET CONTROL - CORE ARCHITECT
  * ------------------------------------------------------------
- * ✨ NOTA FRONTEND: Refactor estructural — InsumoDrawer.jsx pasó de 383
- *    líneas a este orquestador delgado. Header, estructura del <form> y
- *    footer siguen aquí; los 5 bloques internos (banners, cinta de
- *    íconos, campos base, bloque financiero) viven en sus propios
- *    archivos bajo features/almacen/components/. Cero cambios de
- *    comportamiento — refactor puro de organización de archivos.
- *
- *    CintaIconos.jsx quedó diseñado genérico (parametrizable por array
- *    de íconos + scrollStep) para una futura unificación con la cinta
- *    equivalente de WizardDrawer.jsx (recetario) — esa unificación NO
- *    se aplica aquí, es cross-feature y requiere su propia confirmación.
+ * ✨ NOTA FRONTEND: Segunda ronda de extracción sobre este archivo
+ * (la primera ya sacó BannerAntiTypo/BannerCategoriaWarning/
+ * CintaIconos/CamposBaseInsumo/BloqueCantidadCosto). Ahora sale el
+ * bloque de imagen (ImagenInsumoUploader.jsx, con su propio cropSrc
+ * y ModalRecortarImagen) y el cálculo de completitud
+ * (calcularCompletitudInsumo, función pura testeada). El
+ * modoEdicion sigue determinando si se muestra el uploader —
+ * misma condición exacta que antes ({modoEdicion && (...)}).
+ * * ♿ ACCESIBILIDAD (WCAG): Integra useModalAccesible para gestionar 
+ * foco y roles ARIA. Patrón de referencia consistente con WizardDrawer.jsx.
  * ------------------------------------------------------------
  */
 import { X } from 'lucide-react';
-import { BannerAntiTypo }         from './BannerAntiTypo';
-import { BannerCategoriaWarning } from './BannerCategoriaWarning';
-import { CintaIconos }            from './CintaIconos';
-import { CamposBaseInsumo }       from './CamposBaseInsumo';
-import { BloqueCantidadCosto }    from './BloqueCantidadCosto';
+import { BannerAntiTypo }          from './BannerAntiTypo';
+import { BannerCategoriaWarning }  from './BannerCategoriaWarning';
+import { CintaIconos }             from './CintaIconos';
+import { CamposBaseInsumo }        from './CamposBaseInsumo';
+import { BloqueCantidadCosto }     from './BloqueCantidadCosto';
+import { ImagenInsumoUploader }    from './ImagenInsumoUploader';
+import { ModalConfirmacion }       from '@/shared/components/ModalConfirmacion';
+import { useEffect }               from 'react';
+import { useModalAccesible }       from '@/shared/hooks/useModalAccesible';
+import { calcularCompletitudInsumo } from '../utils/completitudInsumo';
 import {
   ICONOS_CINTA,
   ICONO_CATEGORIA_MAP,
@@ -40,26 +44,39 @@ export function InsumoDrawer({
   onClose,
   typoSugerencia,
   onDismissTypo,
+  sugerenciasFiltradas = [],
+  onSeleccionarSugerencia,
   actionLoading,
+  puedeEditarFinancieros = false,
+  pendienteConfirmacion = false,
+  onCancelarConfirmacion,
+  onImagenUpload,
+  puedeCorregirCosto = false,
+  onAbrirCorreccionCosto,
 }) {
+  const { containerRef, titleId } = useModalAccesible(isOpen, onClose);
+
+  // Bloquea el scroll del body mientras el drawer está abierto
+  useEffect(() => {
+    if (isOpen) {
+      document.body.style.overflow = 'hidden';
+    }
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
-  // Barra de completitud
-  const filled = [
-    form.nombre.trim().length >= 3,
-    form.cantidad_comprada && parseFloat(form.cantidad_comprada) > 0,
-    form.costo_total && parseFloat(form.costo_total) > 0,
-  ].filter(Boolean).length;
-  const completitud = Math.round((filled / 3) * 100);
-
-  const modoEdicion = !!form.id;
+  const completitud = calcularCompletitudInsumo(form);
+  const modoEdicion  = !!form.id;
 
   return (
     <div className="fixed inset-0 z-50 flex">
 
       {/* Overlay */}
       <div
-        className="flex-1 backdrop-blur-sm"
+        className="flex-1 backdrop-blur-sm overflow-hidden"
         style={{ backgroundColor: 'rgba(42,27,20,0.25)' }}
         onClick={onClose}
         aria-hidden="true"
@@ -67,7 +84,11 @@ export function InsumoDrawer({
 
       {/* Panel */}
       <div
-        className="morae-slide-right w-full max-w-md flex flex-col border-l"
+        ref={containerRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className="morae-slide-right w-full max-w-md flex flex-col border-l h-screen"
         style={{
           backgroundColor: 'var(--morae-champagne)',
           borderColor:     'var(--morae-border-soft)',
@@ -85,6 +106,7 @@ export function InsumoDrawer({
               {modoEdicion ? 'Editar ficha' : 'Nuevo insumo'}
             </p>
             <h2
+              id={titleId}
               className="font-serif text-2xl leading-tight"
               style={{ color: 'var(--morae-espresso)' }}
             >
@@ -104,7 +126,7 @@ export function InsumoDrawer({
         {/* ── Cuerpo scrollable ─────────────────────────────── */}
         <form
           onSubmit={onSubmit}
-          className="flex-1 overflow-y-auto no-scrollbar px-6 py-6 space-y-6"
+          className="flex-1 min-h-0 overflow-y-auto px-6 py-6 space-y-6"
         >
           <BannerAntiTypo
             typoSugerencia={typoSugerencia}
@@ -135,6 +157,8 @@ export function InsumoDrawer({
             onInputChange={onInputChange}
             categorias={CATEGORIAS}
             unidadesMedida={UNIDADES_MEDIDA}
+            sugerenciasFiltradas={sugerenciasFiltradas}
+            onSeleccionarSugerencia={onSeleccionarSugerencia}
           />
 
           <BloqueCantidadCosto
@@ -142,7 +166,19 @@ export function InsumoDrawer({
             onInputChange={onInputChange}
             modoEdicion={modoEdicion}
             completitud={completitud}
+            puedeEditarFinancieros={puedeEditarFinancieros}
+            puedeCorregirCosto={puedeCorregirCosto}
+            onAbrirCorreccionCosto={onAbrirCorreccionCosto}
           />
+
+          {modoEdicion && (
+            <ImagenInsumoUploader
+              form={form}
+              actionLoading={actionLoading}
+              onImagenUpload={onImagenUpload}
+            />
+          )}
+
         </form>
 
         {/* ── Footer ───────────────────────────────────────── */}
@@ -169,10 +205,33 @@ export function InsumoDrawer({
         </div>
 
       </div>
+
+      {/* Modal de confirmación — solo se activa en creación */}
+      {(() => {
+        const costoUnitario =
+          form.cantidad_comprada && form.costo_total &&
+          parseFloat(form.cantidad_comprada) > 0
+            ? parseFloat(form.costo_total) / parseFloat(form.cantidad_comprada)
+            : 0;
+        return (
+          <ModalConfirmacion
+            isOpen={pendienteConfirmacion}
+            titulo="¿Confirmar registro del insumo?"
+            mensaje={`${form.nombre} · ${parseFloat(form.cantidad_comprada || 0).toLocaleString('es-CO')} ${form.unidad_medida} · $${parseFloat(form.costo_total || 0).toLocaleString('es-CO')} total · Costo unitario: $${costoUnitario.toLocaleString('es-CO', { minimumFractionDigits: 4, maximumFractionDigits: 4 })}/${form.unidad_medida}. Verifica que los datos sean correctos.`}
+            labelConfirmar="Sí, registrar"
+            variante="default"
+            loading={actionLoading}
+            onConfirmar={onSubmit}
+            onCancelar={onCancelarConfirmacion}
+          />
+        );
+      })()}
     </div>
   );
 }
-/* [END OF MODIFICATION]: InsumoDrawer.jsx v2 — DT-MODULARIZACIÓN resuelta.
-   383 → ~120 líneas. Lógica de useInsumoForm intacta (este componente
-   sigue siendo puramente visual, recibe todo por props). Sin cambios de
-   comportamiento ni de contrato de props hacia Insumos.jsx. */
+/* [END OF MODIFICATION]: InsumoDrawer.jsx — integra useModalAccesible.
+   Convive sin conflicto con el bloqueo de scroll del body ya existente
+   (ambos useEffect corren en paralelo, sin dependencias cruzadas).
+   Patrón de referencia: WizardDrawer.jsx sigue exactamente esta misma
+   forma (ref+role+aria-modal+aria-labelledby en el panel, id en el h2
+   de título). */

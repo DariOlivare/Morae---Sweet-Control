@@ -1,6 +1,6 @@
 /* [FILE]: src/features/produccion/components/Produccion/LoteCard.jsx
    [ROLE_STATE]: /FRONTEND
-   [SKILL_ACTIVO]: UI-UX-PRO-MAX — Rediseño editorial Morae v3
+   [SKILL_ACTIVO]: Ninguno — Fase 2 WCAG: card clicable accesible por teclado (ítem 6)
 */
 import { useState, memo } from 'react';
 import { ESTADO_CONFIG } from '../../constants';
@@ -53,13 +53,31 @@ function LoteCardBase({ lote, userRole = 'visor', loading, onVerIngredientes, on
       <div
         className="card-morae overflow-hidden transition-all duration-200"
         style={{ cursor: esVencido && !esCerrado && puedeResolver ? 'pointer' : 'default' }}
+        role={esVencido && !esCerrado && puedeResolver ? 'button' : undefined}
+        tabIndex={esVencido && !esCerrado && puedeResolver ? 0 : undefined}
+        aria-label={esVencido && !esCerrado && puedeResolver ? `Resolver lote vencido ${lote.codigo_lote}` : undefined}
         onClick={() => esVencido && !esCerrado && puedeResolver && setModalResolver(true)}
+        onKeyDown={(e) => {
+          if ((e.key === 'Enter' || e.key === ' ') && esVencido && !esCerrado && puedeResolver) {
+            e.preventDefault();
+            setModalResolver(true);
+          }
+        }}
       >
         <div style={{ height: 3, backgroundColor: esVencido ? '#EF4444' : 'var(--morae-secondary)' }} />
 
         <div className="px-4 pt-4 pb-3 flex items-start justify-between">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="text-2xl shrink-0">{lote.recetas?.icono ?? '🍰'}</span>
+            {lote.recetas?.imagen_url ? (
+              <img
+                src={lote.recetas.imagen_url}
+                alt={lote.recetas.nombre}
+                className="shrink-0 rounded object-cover"
+                style={{ width: 32, height: 32 }}
+              />
+            ) : (
+              <span className="text-2xl shrink-0">{lote.recetas?.icono ?? '🍰'}</span>
+            )}
             <div className="min-w-0">
               <p className="text-sm font-medium truncate" style={{ color: 'var(--morae-espresso)' }}>{lote.recetas?.nombre}</p>
               <p className="data-label-morae mt-0.5">{lote.codigo_lote} · {fmtFec(lote.fecha_produccion)}</p>
@@ -119,8 +137,11 @@ function LoteCardBase({ lote, userRole = 'visor', loading, onVerIngredientes, on
 
 export const LoteCard = memo(LoteCardBase);
 export default LoteCard;
-/* [END OF MODIFICATION]: LoteCard v3.1 — RBAC visual admin/operador para
-   resolución de lotes vencidos (click-global de la card + botón explícito
-   ambos bloqueados para visor), coincide con el chequeo interno ya
-   aplicado en la RPC resolver_lote_vencido. Visor conserva visibilidad
-   completa del estado del lote, sin interactividad de resolución. */
+/* [END OF MODIFICATION]: LoteCard.jsx — el <div> solo se vuelve
+   role="button"/tabIndex=0/con onKeyDown cuando REALMENTE es
+   interactivo (lote vencido + rol con permiso). En cualquier otro caso
+   (lote normal, o visor sin permiso) el div queda sin esos atributos —
+   evita anunciar "botón" a un lector de pantalla sobre algo que no hace
+   nada al presionar Enter. Los botones internos (Detalles/Registrar
+   venta/Resolver) siguen con su propio onClick={e => e.stopPropagation()}
+   intacto, sin cambios. */

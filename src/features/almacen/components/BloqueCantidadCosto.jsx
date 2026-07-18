@@ -1,25 +1,25 @@
 /* [FILE]: src/features/almacen/components/BloqueCantidadCosto.jsx
    [ROLE_STATE]: /FRONTEND
-   [SKILL_ACTIVO]: CodeReview — extracción de InsumoDrawer.jsx (DT-MODULARIZACIÓN), sin cambio de lógica
+   [SKILL_ACTIVO]: SecurityReview — campos siempre bloqueados en edición (FIFO activo)
 */
-/**
- * @module almacen/components/BloqueCantidadCosto
- * @description Bloque financiero del insumo: cantidad comprada + costo
- * total (bloqueados en edición, regla de negocio preexistente) y la
- * barra de completitud del registro (solo visible en creación).
- * Agrupados porque ambos dependen del mismo estado "¿cuánto y cuánto
- * cuesta?", a diferencia de CamposBaseInsumo (qué es el insumo).
- *
- * @param {object}   props
- * @param {object}   props.form
- * @param {Function} props.onInputChange
- * @param {boolean}  props.modoEdicion
- * @param {number}   props.completitud  - 0-100, calculado en el padre
- */
-export function BloqueCantidadCosto({ form, onInputChange, modoEdicion, completitud }) {
+
+export function BloqueCantidadCosto({
+  form,
+  onInputChange,
+  modoEdicion,
+  completitud,
+  puedeCorregirCosto = false,      
+  onAbrirCorreccionCosto,          
+}) {
+  // Con FIFO activo, cantidad y costo son caché recalculado desde capas_compra_insumo.
+  // Siempre bloqueados en edición — la seguridad real está en handleSubmit
+  // (esos campos no viajan en el payload del UPDATE), no en este atributo disabled.
+  // Para agregar stock real → botón "Nueva compra" en la tarjeta del insumo.
+  const camposBloqueados = modoEdicion;
+
   return (
     <>
-      {/* Cantidad + Costo (solo en creación) */}
+      {/* Cantidad + Costo */}
       <div
         className="grid grid-cols-2 gap-4 p-4 rounded-md"
         style={{
@@ -39,8 +39,8 @@ export function BloqueCantidadCosto({ form, onInputChange, modoEdicion, completi
             min="0.001"
             max="999999"
             required
-            disabled={modoEdicion}
-            value={form.cantidad_comprada}
+            disabled={camposBloqueados}
+            value={form.cantidad_comprada || ''}
             onChange={onInputChange}
             onKeyDown={e => ['e','E','+','-'].includes(e.key) && e.preventDefault()}
             placeholder="Ej. 1000"
@@ -59,8 +59,8 @@ export function BloqueCantidadCosto({ form, onInputChange, modoEdicion, completi
             min="1"
             max="99999999"
             required
-            disabled={modoEdicion}
-            value={form.costo_total}
+            disabled={camposBloqueados}
+            value={form.costo_total || ''}
             onChange={onInputChange}
             onKeyDown={e => ['e','E','+','-'].includes(e.key) && e.preventDefault()}
             placeholder="Ej. 15000"
@@ -72,12 +72,25 @@ export function BloqueCantidadCosto({ form, onInputChange, modoEdicion, completi
             className="col-span-2 text-xs"
             style={{ color: 'var(--morae-text-muted)' }}
           >
-            Cantidad y costo no son editables. Para actualizar stock usa una nueva entrada.
+            Stock gestionado por capas FIFO. Para agregar nuevo stock usa el botón 🛒 en la tarjeta del insumo.
+            {puedeCorregirCosto && (
+              <>
+                {' '}¿Un valor está mal desde el origen?{' '}
+                <button
+                  type="button"
+                  onClick={() => onAbrirCorreccionCosto?.(form)}
+                  className="underline font-medium"
+                  style={{ color: 'var(--morae-terracota)' }}
+                >
+                  Corregir costo
+                </button>
+              </>
+            )}
           </p>
         )}
       </div>
 
-      {/* Barra de completitud */}
+      {/* Barra de completitud — solo en creación */}
       {!modoEdicion && (
         <div>
           <div className="flex justify-between items-center mb-1.5">
@@ -105,4 +118,6 @@ export function BloqueCantidadCosto({ form, onInputChange, modoEdicion, completi
     </>
   );
 }
-/* [END OF MODIFICATION]: BloqueCantidadCosto.jsx — extraído sin cambios de lógica */
+/* [END OF MODIFICATION]: BloqueCantidadCosto.jsx — link inline
+   "Corregir costo" visible solo si puedeCorregirCosto=true (prop
+   controlada por InsumoDrawer/Insumos.jsx según ROLES_CORRIGEN_COSTO). */

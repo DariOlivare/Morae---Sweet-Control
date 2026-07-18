@@ -4,6 +4,7 @@
 */
 import { X } from 'lucide-react';
 import { MODO_PRECIO } from '../../constants';
+import { useModalAccesible } from '@/shared/hooks/useModalAccesible';
 
 export default function ModalSimulacion({
   isOpen, onClose,
@@ -12,6 +13,7 @@ export default function ModalSimulacion({
   margen, modo, receta,
   onGuardarSimulacion,
 }) {
+  const { containerRef, titleId } = useModalAccesible(isOpen && !!receta, onClose);
   if (!isOpen || !receta) return null;
 
   const costoTotal    = costoInfo[0]?.costo_total_produccion ?? 0;
@@ -28,7 +30,7 @@ export default function ModalSimulacion({
       style={{ backgroundColor: 'rgba(42,27,20,0.30)' }}
       onClick={onClose}
     >
-      <div className="card-morae w-full max-w-lg morae-scale-up" onClick={e => e.stopPropagation()}>
+      <div className="card-morae w-full max-w-lg morae-scale-up" ref={containerRef} role="dialog" aria-modal="true" aria-labelledby={titleId} onClick={e => e.stopPropagation()}>
 
         {/* Header */}
         <div
@@ -37,7 +39,7 @@ export default function ModalSimulacion({
         >
           <div>
             <p className="eyebrow-morae mb-1">Simulación detallada</p>
-            <h2 className="font-serif text-xl leading-tight" style={{ color: 'var(--morae-espresso)' }}>
+            <h2 id={titleId} className="font-serif text-xl leading-tight" style={{ color: 'var(--morae-espresso)' }}>
               {receta.icono} {receta.nombre}
             </h2>
             <p className="text-xs mt-0.5" style={{ color: 'var(--morae-text-muted)' }}>
@@ -105,7 +107,7 @@ export default function ModalSimulacion({
               >
                 <span className="text-sm" style={{ color: 'var(--morae-text-muted)' }}>{fila.label}</span>
                 <span
-                  className={fila.destacado ? 'font-serif text-lg' : 'text-sm font-semibold'}
+                  className={fila.destacado ? 'font-playfair text-lg' : 'text-sm font-semibold'}
                   style={{ color: fila.color ?? 'var(--morae-espresso)' }}
                 >
                   {fila.valor}

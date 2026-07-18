@@ -4,6 +4,7 @@
 */
 import { useState, useCallback } from 'react';
 import { useToast } from '@/shared/components/Toast';
+import { parseSupabaseError } from '@/shared/utils/parseSupabaseError';
 import { registrarVenta, resolverLoteVencido } from '../services/produccionService';
 
 export function useAccionesLote({ onLoteActualizado }) {
@@ -29,7 +30,7 @@ export function useAccionesLote({ onLoteActualizado }) {
       });
       return resultado;
     } catch (err) {
-      toast.error(err.message ?? 'Error al registrar la venta');
+      toast.error(parseSupabaseError(err.message, 'produccion'));
       return null;
     } finally {
       setLoading(loteId, false);
@@ -47,7 +48,7 @@ export function useAccionesLote({ onLoteActualizado }) {
       onLoteActualizado?.(loteId, { estado: resultado.estado_final });
       return resultado;
     } catch (err) {
-      toast.error(err.message ?? 'Error al resolver el lote');
+      toast.error(parseSupabaseError(err.message, 'produccion'));
       return null;
     } finally {
       setLoading(loteId, false);

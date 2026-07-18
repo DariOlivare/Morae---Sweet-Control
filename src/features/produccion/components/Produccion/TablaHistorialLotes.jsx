@@ -5,7 +5,6 @@
 import { ESTADO_CONFIG } from '../../constants';
 
 export default function TablaHistorialLotes({ lotes = [], cargando, compacto = false }) {
-  const fmt    = (n) => `$${Number(n ?? 0).toLocaleString('es-CO', { minimumFractionDigits: 0 })}`;
   const fmtFec = (iso) => iso ? new Date(iso).toLocaleDateString('es-CO', { day: '2-digit', month: 'short' }) : '—';
 
   if (cargando) return <p className="text-center py-10 text-sm" style={{ color: 'var(--morae-text-muted)' }}>Cargando historial…</p>;

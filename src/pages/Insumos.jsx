@@ -1,41 +1,74 @@
 /* [FILE]: src/pages/Insumos.jsx
    [ROLE_STATE]: /FRONTEND
-   [SKILL_ACTIVO]: UI-UX-PRO-MAX — Rediseño editorial Morae v3
+   [SKILL_ACTIVO]: CodeReview — DT-PAGINACION-ALMACEN: filtro/búsqueda movidos a server-side, agrega PaginacionMorae
 */
-import { useState, useEffect, useMemo, useCallback } from 'react';
+/**
+ * SWEET CONTROL - CORE ARCHITECT
+ * ------------------------------------------------------------
+ * ✨ NOTA FRONTEND: El useMemo de filteredInsumos (búsqueda + categoría
+ * + tieneAlerta/estaAgotado) DESAPARECE — ahora el servidor ya entrega
+ * insumos filtrados y paginados, con alerta/agotado como campos por
+ * fila. searchTerm se debounce (300ms) antes de propagarse al hook,
+ * para no disparar una RPC por cada tecla. Los KPIs (totalInsumos,
+ * valorTotal, totalAlertas, totalAgotados) ahora vienen de
+ * useInsumos().metricas, no de reduce()/filter() sobre el array local.
+ * ------------------------------------------------------------
+ */
+import { useState, useEffect, useCallback } from 'react';
 import PropTypes from 'prop-types';
 import { PackagePlus, Search, X } from 'lucide-react';
 import { supabase } from '../backend/supabaseClient';
+import { ModalNuevaCompra } from '@/features/almacen/components/ModalNuevaCompra';
+import { KpisAlmacen }       from '@/features/almacen/components/KpisAlmacen';
+import { TabsFiltroAlmacen } from '@/features/almacen/components/TabsFiltroAlmacen';
+import { ModalCorreccionCosto } from '@/features/almacen/components/ModalCorreccionCosto';
+import { ROLES_CORRIGEN_COSTO, TAMANO_PAGINA_ALMACEN } from '@/features/almacen/constants';
+import { GridInsumos }       from '@/features/almacen/components/GridInsumos';
+import { PaginacionMorae }   from '@/shared/components/PaginacionMorae';
+import { useDebounce }       from '@/shared/hooks/useDebounce';
 import {
   useInsumos,
   useInsumoForm,
-  InsumoCard,
   InsumoDrawer,
   HistorialModal,
   RevisionModal,
   DIAS_ALERTA_INACTIVIDAD,
-  CATEGORIAS,
 } from '@/features/almacen';
 
-// Fecha formateada para el eyebrow
 const fechaEyebrow = new Date()
   .toLocaleDateString('es-CO', { day: 'numeric', month: 'long' })
   .toUpperCase();
 
 export default function Insumos({ userRole = 'operador' }) {
 
-  // ── DATOS Y CRUD ────────────────────────────────────────────
+  // ── DATOS, PAGINACIÓN Y CRUD ─────────────────────────────────
   const {
-    insumos, loading, actionLoading,
-    fetchInsumos, handleSoftDelete, handleMarcarRevision,
+    insumos, totalFiltrado, loading, actionLoading,
+    metricas, metricasLoading,
+    pagina, setPagina, setBusqueda, categoria, setCategoria,
+    fetchInsumos, handleSoftDelete, handleMarcarRevision, handleNuevaCompra, handleImagenUploadInsumo,
+    handleCorregirCosto,
   } = useInsumos();
 
   // ── FORMULARIO ──────────────────────────────────────────────
+  // NOTA: useInsumoForm necesita `insumos` para anti-typo/búsqueda en
+  // vivo (detectarTypoInsumo/filtrarInsumosSimilares) — ahora solo
+  // recibe la PÁGINA actual, no el catálogo completo. Es una limitación
+  // aceptada de la paginación: el anti-typo ya no detecta duplicados
+  // fuera de la página visible. [HEURÍSTICA — decisión de producto
+  // pendiente: si esto molesta en la práctica, la solución es una RPC
+  // dedicada `buscar_insumos_similares(nombre)` en vez de comparar
+  // contra el array en memoria. No se implementa aquí porque excede el
+  // alcance de "paginación" — es una feature aparte.]
   const {
     form, isFormOpen, typoSugerencia, actionLoading: formLoading,
+    puedeEditarFinancieros,
+    sugerenciasFiltradas, seleccionarSugerencia,
     openCreate, openEdit, closeForm,
     handleInputChange, handleIconoSelect, handleSubmit, dismissTypo,
-  } = useInsumoForm({ insumos, fetchInsumos });
+    pendienteConfirmacion, setPendienteConfirmacion,
+    marcarImagenActualizada,
+  } = useInsumoForm({ insumos, fetchInsumos, userRole });
 
   // ── HISTORIAL ───────────────────────────────────────────────
   const [historialData,     setHistorialData]     = useState([]);
@@ -51,6 +84,7 @@ export default function Insumos({ userRole = 'operador' }) {
         .from('insumos_historial')
         .select('id,insumo_id,nombre_insumo,accion_realizada,cantidad_historica,costo_historico,created_at')
         .eq('insumo_id', insumoId)
+        .neq('accion_realizada', 'MUTACION')
         .order('id', { ascending: false });
       if (error) throw error;
       setHistorialData(data || []);
@@ -86,41 +120,57 @@ export default function Insumos({ userRole = 'operador' }) {
     if (accion !== 'editar') closeRevision();
   }, [handleMarcarRevision, insumoRevision, closeRevision, openEdit]);
 
-  // ── CARGA INICIAL ───────────────────────────────────────────
-  useEffect(() => { fetchInsumos(); }, [fetchInsumos]);
+  // ── NUEVA COMPRA / CORRECCIÓN DE COSTO ───────────────────────
+  const [isNuevaCompraOpen,  setIsNuevaCompraOpen]  = useState(false);
+  const [insumoParaCompra,   setInsumoParaCompra]   = useState(null);
+  const [isCorreccionOpen, setIsCorreccionOpen] = useState(false);
+  const [insumoParaCorregir, setInsumoParaCorregir] = useState(null);
 
-  // ── ALERTAS ─────────────────────────────────────────────────
-  // Eliminamos la variable global del render para evitar ejecuciones infinitas
-  const tieneAlerta = useCallback((insumo) => {
-    if (!insumo.ultimo_registro) return true;
-    // Calculamos el tiempo instantáneo solo cuando la función se ejecuta realmente
-    const dias = (Date.now() - new Date(insumo.ultimo_registro).getTime()) / 86_400_000;
-    return dias > DIAS_ALERTA_INACTIVIDAD;
-  }, []); // <── Dependencias vacías = Referencia totalmente estable
+  const puedeCorregirCosto = ROLES_CORRIGEN_COSTO.includes(userRole);
 
-  // Memoizamos este conteo para que tampoco corra en cada hover
-  const totalAlertas = useMemo(() => insumos.filter(tieneAlerta).length, [insumos, tieneAlerta]);
+  const openCorreccionCosto = useCallback((insumo) => {
+    setInsumoParaCorregir(insumo);
+    setIsCorreccionOpen(true);
+  }, []);
 
-  // ── FILTROS ─────────────────────────────────────────────────
-  const [showAlertPopover, setShowAlertPopover] = useState(false);
-  const insumosAlerta = useMemo(() => insumos.filter(tieneAlerta), [insumos, tieneAlerta]);
-  const [searchTerm,            setSearchTerm]            = useState('');
-  const [categoriaSeleccionada, setCategoriaSeleccionada] = useState('Todos');
-  const [hoveredTab,            setHoveredTab]            = useState(null);
-  
-  const filteredInsumos = useMemo(() =>
-    insumos.filter(i => {
-      const matchesSearch = i.nombre.toLowerCase().includes(searchTerm.toLowerCase());
-      const matchesFiltro =
-        categoriaSeleccionada === 'Todos'        ? true :
-        categoriaSeleccionada === '__REVISAR__'  ? tieneAlerta(i) :
-        i.categoria === categoriaSeleccionada;
-      return matchesSearch && matchesFiltro;
-    }), [insumos, searchTerm, categoriaSeleccionada, tieneAlerta]);
+  const closeCorreccionCosto = useCallback(() => {
+    setIsCorreccionOpen(false);
+    setInsumoParaCorregir(null);
+  }, []);
 
-  // ── KPIs ────────────────────────────────────────────────────
-  const totalInsumos = insumos.length;
-  const valorTotal   = insumos.reduce((acc, i) => acc + (parseFloat(i.costo_total) || 0), 0);
+  const handleConfirmarCorreccion = useCallback(async (payload) => {
+    const exito = await handleCorregirCosto(insumoParaCorregir, payload);
+    if (exito) closeCorreccionCosto();
+  }, [handleCorregirCosto, insumoParaCorregir, closeCorreccionCosto]);
+
+  const openNuevaCompra = useCallback((insumo) => {
+    setInsumoParaCompra(insumo);
+    setIsNuevaCompraOpen(true);
+  }, []);
+
+  const closeNuevaCompra = useCallback(() => {
+    setIsNuevaCompraOpen(false);
+    setInsumoParaCompra(null);
+  }, []);
+
+  const handleConfirmarCompra = useCallback(async (payload) => {
+    await handleNuevaCompra(insumoParaCompra, payload);
+    closeNuevaCompra();
+  }, [handleNuevaCompra, insumoParaCompra, closeNuevaCompra]);
+
+  // ── BÚSQUEDA (debounced) ─────────────────────────────────────
+  const [searchInput, setSearchInput] = useState('');
+  const searchDebounced = useDebounce(searchInput, 300);
+
+  useEffect(() => { setBusqueda(searchDebounced); }, [searchDebounced, setBusqueda]);
+
+  const [hoveredTab, setHoveredTab] = useState(null);
+
+  const handleImagenInsumo = useCallback(async (file) => {
+    if (!isFormOpen || !form.id) return;
+    await handleImagenUploadInsumo(form.id, file);
+    marcarImagenActualizada();
+  }, [isFormOpen, form.id, handleImagenUploadInsumo, marcarImagenActualizada]);
 
   // ── RENDER ──────────────────────────────────────────────────
   return (
@@ -130,7 +180,6 @@ export default function Insumos({ userRole = 'operador' }) {
       <header className="morae-enter px-6 pt-8 pb-6 sm:px-10 lg:px-14">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
 
-          {/* Título */}
           <div>
             <p className="eyebrow-morae mb-1">
               Inventario · {fechaEyebrow}
@@ -149,7 +198,6 @@ export default function Insumos({ userRole = 'operador' }) {
             </p>
           </div>
 
-          {/* Search + CTA */}
           <div className="flex items-center gap-4">
             <label className="relative group flex-1 lg:w-64">
               <Search
@@ -160,21 +208,19 @@ export default function Insumos({ userRole = 'operador' }) {
               />
               <span className="sr-only">Buscar insumo</span>
               <input
-                value={searchTerm}
-                onChange={e => setSearchTerm(e.target.value)}
+                value={searchInput}
+                onChange={e => setSearchInput(e.target.value)}
                 placeholder="Buscar ingrediente..."
                 className="input-morae w-full transition-all"
-                style={{ 
-                  paddingLeft: 22, 
-                  paddingRight: searchTerm ? 24 : 8 
+                style={{
+                  paddingLeft: 22,
+                  paddingRight: searchInput ? 24 : 8
                 }}
               />
-
-              {/* Botón X Condicional */}
-              {searchTerm && (
+              {searchInput && (
                 <button
                   type="button"
-                  onClick={() => setSearchTerm('')}
+                  onClick={() => setSearchInput('')}
                   className="absolute right-0 top-1/2 -translate-y-1/2 p-1 rounded-full opacity-60 hover:opacity-100 transition-opacity"
                   style={{ color: 'var(--morae-text-muted)' }}
                 >
@@ -185,13 +231,7 @@ export default function Insumos({ userRole = 'operador' }) {
             <button
               type="button"
               onClick={isFormOpen ? closeForm : openCreate}
-              className="btn-morae shrink-0 inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-medium cursor-pointer 
-                        transition-all duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring 
-                        disabled:pointer-events-none disabled:opacity-50 disabled:cursor-not-allowed 
-                        [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 rounded-sm 
-                        bg-primary text-primary-foreground shadow-[var(--shadow-button)] h-9 px-4 py-2 shrink-0
-                        transform hover:-translate-y-1 hover:scale-[1.02] hover:bg-primary/92 hover:shadow-[var(--shadow-button-hover)] 
-                        active:translate-y-0 active:scale-100"
+              className="btn-morae shrink-0"
             >
               <PackagePlus size={15} strokeWidth={1.8} />
               <span className="hidden sm:inline">Nuevo Insumo</span>
@@ -200,267 +240,46 @@ export default function Insumos({ userRole = 'operador' }) {
         </div>
       </header>
 
-      {/* ── KPIs border-left ───────────────────────────────── */}
-      <section
-        className="morae-enter morae-enter-delay-1 grid grid-cols-1 gap-8 px-6 pb-10 pt-2
-                   sm:grid-cols-2 sm:px-10 lg:px-14"
-        aria-label="Resumen del almacén"
-      >
-        {/* Insumos activos */}
-        <div
-          className="relative py-2 pl-6 transition-colors"
-          style={{ borderLeft: '2px solid var(--morae-terracota)' }}
-          onMouseEnter={e => e.currentTarget.style.borderLeftColor = 'var(--morae-vino)'}
-          onMouseLeave={e => e.currentTarget.style.borderLeftColor = 'var(--morae-terracota)'}
-        >
-          <p className="data-label-morae mb-1">Insumos activos</p>
-          <p className="font-serif text-5xl" style={{ color: 'var(--morae-espresso)' }}>
-            {totalInsumos}
-          </p>
-          {totalAlertas > 0 && (
-            <div
-              className="relative inline-block mt-2"
-              onMouseEnter={() => setShowAlertPopover(true)}
-              onMouseLeave={() => setShowAlertPopover(false)}
-            >
-              <p
-                className="flex items-center gap-2 text-sm cursor-default"
-                style={{ color: 'var(--morae-terracota)' }}
-              >
-                <span className="inline-block rounded-full" style={{ width: 6, height: 6, backgroundColor: 'var(--morae-terracota)', flexShrink: 0 }} />
-                {totalAlertas} requieren revisión
-              </p>
+      <KpisAlmacen
+        totalInsumos={metricas?.total_insumos ?? 0}
+        totalAlertas={metricas?.total_alertas ?? 0}
+        insumosAlerta={metricas?.insumos_alerta ?? []}
+        valorTotal={metricas?.valor_total ?? 0}
+        loading={metricasLoading}
+      />
 
-              {/* Popover flotante */}
-              {showAlertPopover && (
-                <div
-                  className="absolute left-0 bottom-full mb-2 z-40 morae-scale-up"
-                    style={{
-                    width:            240,
-                    backgroundColor: 'var(--morae-ivory)',
-                    border:           '1px solid var(--morae-border)',
-                    borderRadius:     'var(--morae-radius-md)',
-                    boxShadow:        'var(--morae-shadow-card)',
-                    padding:          '12px 14px',
-                  }}
-                >
-                  <p className="data-label-morae mb-2">Pendientes de revisión</p>
-                  <div className="flex flex-col gap-1.5 max-h-40 overflow-y-auto no-scrollbar">
-                    {insumosAlerta.map(i => (
-                      <p
-                        key={i.id}
-                        className="flex items-center gap-2 text-xs"
-                        style={{ color: 'var(--morae-espresso)' }}
-                      >
-                        <span>{i.icono || '🍮'}</span>
-                        <span className="truncate">{i.nombre}</span>
-                      </p>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
+      <TabsFiltroAlmacen
+        categoriaSeleccionada={categoria}
+        onSeleccionar={setCategoria}
+        totalAgotados={metricas?.total_agotados ?? 0}
+        totalAlertas={metricas?.total_alertas ?? 0}
+        hoveredTab={hoveredTab}
+        onHoverTab={setHoveredTab}
+      />
 
-        {/* Inversión en bodega */}
-        <div
-          className="py-2 pl-6 transition-all"
-          style={{ borderLeft: '2px solid var(--morae-border)' }}
-          onMouseEnter={e => e.currentTarget.style.borderLeftColor = 'var(--morae-terracota)'}
-          onMouseLeave={e => e.currentTarget.style.borderLeftColor = 'var(--morae-border)'}
-        >
-          <p className="data-label-morae mb-1">Inversión en bodega</p>
-          <p
-            className="font-serif text-4xl sm:text-5xl"
-            style={{ color: 'var(--morae-espresso)' }}
-          >
-            ${valorTotal.toLocaleString('es-CO', {
-              minimumFractionDigits: 2,
-              maximumFractionDigits: 2,
-            })}
-          </p>
-          <p className="mt-2 text-sm" style={{ color: 'var(--morae-text-muted)' }}>
-            Valor total estimado
-          </p>
-        </div>
-      </section>
+      <GridInsumos
+        loading={loading}
+        filteredInsumos={insumos}
+        totalAlertas={metricas?.total_alertas ?? 0}
+        userRole={userRole}
+        actionLoading={actionLoading}
+        tieneAlerta={(insumo) => insumo.alerta}
+        onEdit={openEdit}
+        onHistorial={fetchHistorialInsumo}
+        onRevision={openRevision}
+        onDelete={handleSoftDelete}
+        onNuevaCompra={openNuevaCompra}
+        onCorregirCosto={openCorreccionCosto}
+        onVerTodasAlertas={() => setCategoria('__REVISAR__')}
+      />
 
-      {/* ── Tabs de categoría con underline ────────────────── */}
-      <section className="morae-enter morae-enter-delay-2 px-6 sm:px-10 lg:px-14">
-        <div
-          className="flex gap-7 overflow-x-auto no-scrollbar pb-px"
-          style={{ borderBottom: '1px solid var(--morae-border)' }}
-          role="tablist"
-        >
-          {CATEGORIAS.map(cat => {
-            const activa = categoriaSeleccionada === cat;
-            const isHovered = hoveredTab === cat;
-
-            return (
-              <button
-                key={cat}
-                type="button"
-                role="tab"
-                aria-selected={activa}
-                onClick={() => setCategoriaSeleccionada(cat)}
-                onMouseEnter={() => setHoveredTab(cat)}
-                onMouseLeave={() => setHoveredTab(null)}
-                className="relative shrink-0 pb-4 transition-colors duration-200"
-                style={{
-                  fontSize:      11,
-                  fontWeight:    500,
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.14em',
-                  color:         activa || isHovered
-                    ? 'var(--morae-espresso)'
-                    : 'var(--morae-text-muted)',
-                }}
-              >
-                {cat}
-                <span
-                  className="absolute left-0 right-0 transition-all duration-300"
-                  style={{
-                    bottom:          -1,
-                    height:          1,
-                    backgroundColor: 'var(--morae-espresso)',
-                    transform:       activa ? 'scaleX(1)' : isHovered ? 'scaleX(0.35)' : 'scaleX(0)',
-                    opacity:         activa ? 1 : isHovered ? 0.4 : 0,
-                    transformOrigin: 'left',
-                    transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
-                  }}
-                />
-              </button>
-            );
-          })}
-
-          {totalAlertas > 0 && (
-            <button
-              type="button"
-              role="tab"
-              aria-selected={categoriaSeleccionada === '__REVISAR__'}
-              onClick={() => setCategoriaSeleccionada(
-                categoriaSeleccionada === '__REVISAR__' ? 'Todos' : '__REVISAR__'
-              )}
-              onMouseEnter={() => setHoveredTab('__REVISAR__')}
-              onMouseLeave={() => setHoveredTab(null)}
-              className="relative shrink-0 pb-4 transition-colors duration-200 ml-2"
-              style={{
-                fontSize:      11,
-                fontWeight:    500,
-                textTransform: 'uppercase',
-                letterSpacing: '0.14em',
-                color: categoriaSeleccionada === '__REVISAR__' || hoveredTab === '__REVISAR__'
-                  ? 'var(--morae-terracota)'
-                  : 'var(--morae-text-muted)',
-              }}
-            >
-              Por revisar · {totalAlertas}
-              <span
-                className="absolute left-0 right-0 transition-all duration-300"
-                style={{
-                  bottom: -1, height: 1,
-                  backgroundColor: 'var(--morae-terracota)',
-                  transform: categoriaSeleccionada === '__REVISAR__' ? 'scaleX(1)' : hoveredTab === '__REVISAR__' ? 'scaleX(0.35)' : 'scaleX(0)',
-                  opacity: categoriaSeleccionada === '__REVISAR__' ? 1 : hoveredTab === '__REVISAR__' ? 0.4 : 0,
-                  transformOrigin: 'left',
-                  transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
-                }}
-              />
-            </button>
-          )}
-        </div>
-      </section>
-
-      {/* ── Grid de cards ──────────────────────────────────── */}
-      <section className="px-6 pb-20 pt-10 sm:px-10 lg:px-14">
-
-        {/* Banner alertas masivas */}
-        {totalAlertas >= 5 && (
-          <div
-            className="mb-8 flex items-center justify-between gap-4 p-4 rounded-md
-                       morae-enter"
-            style={{
-              backgroundColor: 'var(--morae-warning-bg)',
-              border:          '1px solid var(--morae-warning-border)',
-            }}
-          >
-            <p className="text-sm" style={{ color: 'var(--morae-warning-text)' }}>
-              <strong>{totalAlertas} insumos</strong> llevan más de{' '}
-              {DIAS_ALERTA_INACTIVIDAD} días sin registrar una compra.
-            </p>
-            <button
-              type="button"
-              onClick={() => setCategoriaSeleccionada('Todos')}
-              className="shrink-0 text-xs font-semibold px-3 py-1.5 rounded transition-colors"
-              style={{
-                backgroundColor: 'var(--morae-warning-text)',
-                color:           'white',
-              }}
-            >
-              Ver todas
-            </button>
-          </div>
-        )}
-
-        {/* Estados */}
-        {loading ? (
-          <div
-            className="grid grid-cols-1 gap-x-10 gap-y-12 md:grid-cols-2 xl:grid-cols-3"
-          >
-            {[...Array(6)].map((_, i) => (
-              <div key={i} className="card-morae animate-pulse">
-                <div
-                  className="w-full"
-                  style={{
-                    aspectRatio:     '4/3',
-                    backgroundColor: 'var(--morae-secondary)',
-                  }}
-                />
-                <div className="px-4 py-4 space-y-3">
-                  <div className="h-4 rounded w-3/4" style={{ backgroundColor: 'var(--morae-border)' }} />
-                  <div className="h-3 rounded w-1/2" style={{ backgroundColor: 'var(--morae-border-soft)' }} />
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : filteredInsumos.length === 0 ? (
-          <div
-            className="grid place-items-center text-center"
-            style={{ minHeight: 280, borderTop: '1px solid var(--morae-border)', borderBottom: '1px solid var(--morae-border)' }}
-          >
-            <div>
-              <p className="font-serif text-2xl mb-2" style={{ color: 'var(--morae-espresso)' }}>
-                Sin coincidencias
-              </p>
-              <p className="text-sm" style={{ color: 'var(--morae-text-muted)' }}>
-                Prueba otra búsqueda o categoría.
-              </p>
-            </div>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-x-10 gap-y-12 md:grid-cols-2 xl:grid-cols-3">
-            {filteredInsumos.map((insumo, index) => (
-              <div
-                key={insumo.id}
-                className="morae-enter"
-                style={{ animationDelay: `${index * 60}ms` }}
-              >
-                <InsumoCard
-                  insumo={insumo}
-                  userRole={userRole}
-                  alerta={tieneAlerta(insumo)}
-                  actionLoading={actionLoading}
-                  onEdit={openEdit}
-                  onHistorial={fetchHistorialInsumo}
-                  onRevision={openRevision}
-                  onDelete={handleSoftDelete}
-                />
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
+      <PaginacionMorae
+        pagina={pagina}
+        tamanoPagina={TAMANO_PAGINA_ALMACEN}
+        total={totalFiltrado}
+        onCambiarPagina={setPagina}
+        loading={loading}
+      />
 
       {/* ── Drawer de formulario ───────────────────────────── */}
       <InsumoDrawer
@@ -472,7 +291,15 @@ export default function Insumos({ userRole = 'operador' }) {
         onClose={closeForm}
         typoSugerencia={typoSugerencia}
         onDismissTypo={dismissTypo}
+        sugerenciasFiltradas={sugerenciasFiltradas}
+        onSeleccionarSugerencia={seleccionarSugerencia}
         actionLoading={formLoading}
+        puedeEditarFinancieros={puedeEditarFinancieros}
+        pendienteConfirmacion={pendienteConfirmacion}
+        onCancelarConfirmacion={() => setPendienteConfirmacion(false)}
+        onImagenUpload={handleImagenInsumo}
+        puedeCorregirCosto={puedeCorregirCosto}
+        onAbrirCorreccionCosto={openCorreccionCosto} 
       />
 
       {/* ── Modales ────────────────────────────────────────── */}
@@ -492,9 +319,32 @@ export default function Insumos({ userRole = 'operador' }) {
         onClose={closeRevision}
       />
 
+      <ModalNuevaCompra
+        isOpen={isNuevaCompraOpen}
+        insumo={insumoParaCompra}
+        loading={actionLoading}
+        onConfirmar={handleConfirmarCompra}
+        onClose={closeNuevaCompra}
+      />
+
+      <ModalCorreccionCosto
+        isOpen={isCorreccionOpen}
+        insumo={insumoParaCorregir}
+        loading={actionLoading}
+        onConfirmar={handleConfirmarCorreccion}
+        onClose={closeCorreccionCosto}
+      />
+
     </div>
   );
 }
 
 Insumos.propTypes = { userRole: PropTypes.string };
-/* [END OF MODIFICATION]: Insumos.jsx v3 — diseño editorial unificado */
+/* [END OF MODIFICATION]: Insumos.jsx — DT-PAGINACION-ALMACEN. Búsqueda
+   debounced (300ms) propagada a useInsumos, categoría controlada por
+   el hook (resetea página), KPIs y tabs alimentados por
+   metricas (RPC global), GridInsumos recibe insumos ya paginados/
+   filtrados del servidor, agrega <PaginacionMorae> debajo del grid.
+   metricasLoading no se usa aún en UI (los KPIs muestran 0 durante la
+   carga inicial) — aceptado como comportamiento visual menor, no
+   bloqueante. */

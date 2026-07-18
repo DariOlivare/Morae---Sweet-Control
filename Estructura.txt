@@ -19,38 +19,70 @@
 │   │   └── supabaseClient.js
 │   ├── components
 │   │   └── Layout
-│   │       └── DashboardLayout.jsx
+│   │       ├── constants.js
+│   │       ├── DashboardLayout.jsx
+│   │       ├── FondoAmbiental.jsx
+│   │       ├── MoraeBrand.jsx
+│   │       ├── NavItem.jsx
+│   │       └── UserSection.jsx
 │   ├── context
 │   │   └── AuthContext.jsx
 │   ├── features
 │   │   ├── almacen
 │   │   │   ├── components
+│   │   │   │   ├── AccionesInsumoCard.jsx
+│   │   │   │   ├── BannerAntiTypo.jsx
+│   │   │   │   ├── BannerCategoriaWarning.jsx
+│   │   │   │   ├── BloqueCantidadCosto.jsx
+│   │   │   │   ├── CamposBaseInsumo.jsx
+│   │   │   │   ├── CintaIconos.jsx
+│   │   │   │   ├── GridInsumos.jsx
 │   │   │   │   ├── HistorialModal.jsx
+│   │   │   │   ├── ImagenInsumoCard.jsx
+│   │   │   │   ├── ImagenInsumoUploader.jsx
 │   │   │   │   ├── InsumoCard.jsx
-│   │   │   │   ├── InsumoFormAccordion.jsx
-│   │   │   │   └── RevisionModal.jsx
+│   │   │   │   ├── InsumoDrawer.jsx
+│   │   │   │   ├── KpisAlmacen.jsx
+│   │   │   │   ├── ListaSugerenciasInsumo.jsx
+│   │   │   │   ├── ModalCorreccionCosto.jsx
+│   │   │   │   ├── ModalNuevaCompra.jsx
+│   │   │   │   ├── RevisionModal.jsx
+│   │   │   │   └── TabsFiltroAlmacen.jsx
 │   │   │   ├── constants.js
 │   │   │   ├── hooks
+│   │   │   │   ├── useDeteccionDuplicados.js
 │   │   │   │   ├── useInsumoForm.js
-│   │   │   │   └── useInsumos.js
+│   │   │   │   ├── useInsumoForm.test.js
+│   │   │   │   ├── useInsumos.js
+│   │   │   │   └── useInsumos.test.js
 │   │   │   ├── index.js
-│   │   │   └── services
+│   │   │   └── utils
+│   │   │       ├── antiTypoInsumo.js
+│   │   │       ├── completitudInsumo.js
+│   │   │       ├── completitudInsumo.test.js
+│   │   │       ├── costoUnitarioInsumo.js
+│   │   │       └── costoUnitarioInsumo.test.js
 │   │   ├── auth
-│   │   │   ├── components
 │   │   │   ├── constants.js
 │   │   │   ├── hooks
 │   │   │   │   ├── useAuth.js
-│   │   │   │   └── useInactividad.js
+│   │   │   │   ├── useInactividad.js
+│   │   │   │   └── useLoginForm.js
 │   │   │   ├── index.js
-│   │   │   └── services
-│   │   │       └── authService.js
+│   │   │   ├── services
+│   │   │   │   └── authService.js
+│   │   │   └── utils
+│   │   │       ├── loginValidation.js
+│   │   │       └── loginValidation.test.js
 │   │   ├── produccion
 │   │   │   ├── components
 │   │   │   │   ├── Calculadora
+│   │   │   │   │   ├── DesgloseInsumos.jsx
 │   │   │   │   │   ├── HistorialSimulaciones.jsx
 │   │   │   │   │   ├── ModalConfirmarLote.jsx
 │   │   │   │   │   ├── ModalSimulacion.jsx
 │   │   │   │   │   ├── PanelModoGanancia.jsx
+│   │   │   │   │   ├── PanelPrecioVenta.jsx
 │   │   │   │   │   ├── ResumenCostos.jsx
 │   │   │   │   │   ├── SelectorCantidad.jsx
 │   │   │   │   │   └── SelectorReceta.jsx
@@ -60,48 +92,91 @@
 │   │   │   │       ├── MetricasHeader.jsx
 │   │   │   │       ├── ModalDetallesLote.jsx
 │   │   │   │       ├── ModalRegistrarVenta.jsx
-│   │   │   │       └── ModalResolverVencido.jsx
+│   │   │   │       ├── ModalResolverVencido.jsx
+│   │   │   │       ├── PreviewLotesActivos.jsx
+│   │   │   │       ├── TabCalculadora.jsx
+│   │   │   │       ├── TabHistorial.jsx
+│   │   │   │       ├── TablaHistorialLotes.jsx
+│   │   │   │       └── TabProduccionActiva.jsx
 │   │   │   ├── constants.js
 │   │   │   ├── hooks
 │   │   │   │   ├── useAccionesLote.js
+│   │   │   │   ├── useAccionesLote.test.js
 │   │   │   │   ├── useCalculadora.js
-│   │   │   │   └── useLotes.js
+│   │   │   │   ├── useCalculadora.registro.test.js
+│   │   │   │   ├── useCalculadora.test.js
+│   │   │   │   ├── useLotes.js
+│   │   │   │   └── useLotes.test.js
 │   │   │   ├── index.js
 │   │   │   └── services
+│   │   │       ├── pdfHelpers.js
+│   │   │       ├── pdfService.js
 │   │   │       └── produccionService.js
 │   │   └── recetario
 │   │       ├── components
+│   │       │   ├── BannerBorradorPendiente.jsx
+│   │       │   ├── EtapaConfirmacion.jsx
+│   │       │   ├── EtapaInformacion.jsx
+│   │       │   ├── EtapaIngredientes.jsx
+│   │       │   ├── EtapaPreparacion.jsx
+│   │       │   ├── GridRecetas.jsx
+│   │       │   ├── KpisRecetario.jsx
+│   │       │   ├── ModalNombrarVariante.jsx
+│   │       │   ├── ModalRecortarImagen.jsx
 │   │       │   ├── RecetaCard.jsx
 │   │       │   ├── SimularModal.jsx
+│   │       │   ├── TabsFiltroRecetario.jsx
+│   │       │   ├── TabSimularEscala.jsx
+│   │       │   ├── TabVerReceta.jsx
 │   │       │   └── WizardDrawer.jsx
 │   │       ├── constants.js
 │   │       ├── hooks
+│   │       │   ├── useBorradorReceta.js
 │   │       │   ├── useRecetas.js
 │   │       │   ├── useRecetaWizard.js
-│   │       │   └── useSimulador.js
+│   │       │   ├── useRecetaWizard.test.js
+│   │       │   ├── useSimulador.js
+│   │       │   ├── useSimulador.test.js
+│   │       │   └── useSugerenciaIA.js
 │   │       ├── index.js
-│   │       └── services
+│   │       └── utils
+│   │           ├── diffVarianteReceta.js
+│   │           ├── diffVarianteReceta.test.js
+│   │           ├── proyeccionVenta.js
+│   │           ├── proyeccionVenta.test.js
+│   │           ├── wizardIngredientes.js
+│   │           └── wizardIngredientes.test.js
 │   ├── index.css
-│   ├── layout
 │   ├── main.jsx
 │   ├── pages
 │   │   ├── Insumos.jsx
 │   │   ├── Login.jsx
+│   │   ├── LoginBackground.jsx
+│   │   ├── LoginLogo.jsx
 │   │   ├── Produccion.jsx
 │   │   └── Recetas.jsx
 │   ├── services
-│   │   ├── insumosService.js
+│   │   ├── iaService.js
 │   │   └── recetasService.js
-│   └── shared
-│       ├── components
-│       │   ├── Modal
-│       │   ├── ModalConfirmacion
-│       │   │   ├── index.js
-│       │   │   └── ModalConfirmacion.jsx
-│       │   └── Toast
-│       │       ├── index.js
-│       │       ├── Toast.jsx
-│       │       └── ToastProvider.jsx
-│       └── tokens.css
+│   ├── shared
+│   │   ├── components
+│   │   │   ├── ModalConfirmacion
+│   │   │   │   ├── index.js
+│   │   │   │   └── ModalConfirmacion.jsx
+│   │   │   ├── PasswordInput.jsx
+│   │   │   ├── Toast
+│   │   │   │   ├── index.js
+│   │   │   │   ├── Toast.jsx
+│   │   │   │   └── ToastProvider.jsx
+│   │   │   └── TooltipMorae.jsx
+│   │   └── tokens.css
+│   └── test
+│       └── setup.js
+├── supabase
+│   ├── config.toml
+│   └── functions
+│       └── sugerir_preparacion
+│           ├── deno.json
+│           └── index.ts
 ├── tailwind.config.js
 └── vite.config.js

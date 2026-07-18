@@ -1,13 +1,13 @@
 /* [FILE]: src/features/produccion/services/produccionService.js
    [ROLE_STATE]: Frontend Architect
-   [SKILL_ACTIVO]: CodeReview — separación service/hook, llamadas Supabase aisladas
+   [SKILL_ACTIVO]: CodeReview — DT-PAGINACION-PRODUCCION: agrega fetchLotesPaginado, deja fetchLotes intacta (sin consumidores nuevos)
 */
 /**
  * SWEET CONTROL - CORE ARCHITECT
  * ------------------------------------------------------------
- * 🔐 NOTA BACKEND: Todas las llamadas a Supabase/RPCs de M05
- *    pasan por este service. Los hooks consumen funciones puras.
- *    Nunca llames supabase directamente desde un componente.
+ * 🔐 NOTA BACKEND: fetchLotes() (sin paginar) se mantiene en el
+ *    archivo — ningún consumidor la llama tras este cambio, pero no
+ *    se elimina aquí (fuera del alcance verificado de este ticket).
  * ------------------------------------------------------------
  */
 
@@ -17,7 +17,7 @@ import { supabase } from '@/backend/supabaseClient';
 export async function fetchRecetasActivas() {
   const { data, error } = await supabase
     .from('v_recetas_completas')
-    .select('id, nombre, cantidad_base, icono, color_acento, categoria, costo_por_unidad, costo_total_base, es_producible')
+    .select('id, nombre, cantidad_base, icono, color_acento, categoria, costo_por_unidad, costo_total_base, es_producible, imagen_url')
     .eq('activo', true)
     .eq('es_borrador', false)
     .order('nombre', { ascending: true });
@@ -50,15 +50,21 @@ export async function calcularCosto(recetaId, unidades) {
   return data ?? [];
 }
 
-/** Carga todos los lotes de producción con datos de receta */
-export async function fetchLotes() {
+/**
+ * Carga lotes paginados por vista ('activos' | 'historial').
+ * @param {object} params
+ * @param {number} params.pagina
+ * @param {number} params.tamanoPagina
+ * @param {'activos'|'historial'} params.vista
+ * @returns {Promise<Array>} filas con `total_count` en cada una
+ */
+export async function fetchLotesPaginado({ pagina, tamanoPagina, vista }) {
   const { data, error } = await supabase
-    .from('lotes_produccion')
-    .select(`
-      *,
-      recetas ( nombre, icono, color_acento, categoria )
-    `)
-    .order('created_at', { ascending: false });
+    .rpc('obtener_lotes_paginado', {
+      p_pagina:        pagina,
+      p_tamano_pagina: tamanoPagina,
+      p_vista:         vista,
+    });
 
   if (error) throw error;
   return data ?? [];
@@ -103,7 +109,6 @@ export async function registrarLote({ recetaId, unidades, precioUnitario, margen
     });
 
   if (error) throw error;
-  // Ahora data[0] incluye: { lote_id, codigo_lote, costo_total, estado }
   return data?.[0] ?? null;
 }
 
@@ -130,6 +135,6 @@ export async function resolverLoteVencido(loteId, tipoResolucion) {
   if (error) throw error;
   return data?.[0] ?? null;
 }
-
-/* [END OF MODIFICATION]: produccionService — 9 funciones puras que
-   encapsulan todas las llamadas Supabase de M05. */
+/* [END OF MODIFICATION]: produccionService.js — agrega
+   fetchLotesPaginado. Las 9 funciones anteriores quedan intactas
+   (fetchLotes incluida, aunque sin consumidores). */

@@ -14,32 +14,37 @@
  * @param {Array<string>} props.categorias
  * @param {Array<{value: string, label: string}>} props.unidadesMedida
  */
-export function CamposBaseInsumo({ form, onInputChange, categorias, unidadesMedida }) {
-  return (
-    <>
-      {/* Nombre */}
-      <div>
-        <label
-          className="eyebrow-morae block mb-2"
-          htmlFor="drawer-nombre"
-        >
-          Nombre del insumo
-        </label>
-        <input
-          id="drawer-nombre"
-          type="text"
-          name="nombre"
-          required
-          maxLength={80}
-          autoComplete="off"
-          autoCorrect="off"
-          spellCheck="false"
-          value={form.nombre}
-          onChange={onInputChange}
-          placeholder="Ej. Leche Condensada Premium"
-          className="input-morae-box"
-        />
-      </div>
+import { ListaSugerenciasInsumo } from './ListaSugerenciasInsumo';
+
+export function CamposBaseInsumo({ form, onInputChange, categorias, unidadesMedida, sugerenciasFiltradas = [], onSeleccionarSugerencia }) {
+   return (
+     <>
+       {/* Nombre */}
+       <div>
+         <label className="eyebrow-morae block mb-2" htmlFor="drawer-nombre">
+           Nombre del insumo
+         </label>
+         <input
+           id="drawer-nombre"
+           type="text"
+           name="nombre"
+           required
+           maxLength={80}
+           autoComplete="off"
+           autoCorrect="off"
+           spellCheck="false"
+           value={form.nombre}
+           onChange={onInputChange}
+           placeholder="Ej. Leche Condensada Premium"
+           className="input-morae-box"
+         />
+          {onSeleccionarSugerencia && (
+            <ListaSugerenciasInsumo
+              sugerencias={sugerenciasFiltradas}
+              onSeleccionar={onSeleccionarSugerencia}
+            />
+          )}
+       </div>
 
       {/* Categoría + Unidad */}
       <div className="grid grid-cols-2 gap-4">

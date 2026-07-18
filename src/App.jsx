@@ -14,8 +14,10 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '@/features/auth';
 
 import DashboardLayout from './components/Layout/DashboardLayout';
-import Insumos    from './pages/Insumos';
+import { ErrorBoundary } from '@/shared/components/ErrorBoundary';
 import Login      from './pages/Login';
+import AnalisisDatos from './pages/AnalisisDatos';
+import Insumos    from './pages/Insumos';
 import Recetas    from './pages/Recetas';
 import Produccion from './pages/Produccion';
 
@@ -47,12 +49,12 @@ export default function App() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#f9f6f0] flex flex-col items-center justify-center relative overflow-hidden font-sans">
+      <div className="min-h-screen bg-[var(--morae-champagne)] flex flex-col items-center justify-center relative overflow-hidden font-sans">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(193,130,118,0.08)_0%,transparent_60%)]" />
         <h1 className="font-serif text-3xl font-light text-[#4a1521] animate-pulse tracking-widest z-10">
           Morae
         </h1>
-        <span className="text-[10px] tracking-[0.3em] text-[#c18276] uppercase mt-3 z-10 font-semibold animate-pulse">
+        <span className="text-[10px] tracking-[0.3em] text-[var(--morae-terracota)] uppercase mt-3 z-10 font-semibold animate-pulse">
           Sincronizando
         </span>
         {/* Nota: Asegúrate de tener el keyframe 'loading' en tu CSS/Tailwind config */}
@@ -77,11 +79,21 @@ export default function App() {
       userName={cleanName}
     >
       {currentModule === 'insumos' ? (
-        <Insumos userRole={cleanRole} />
+        <ErrorBoundary moduleName="Almacén de Insumos">
+          <Insumos userRole={cleanRole} />
+        </ErrorBoundary>
       ) : currentModule === 'recetas' ? (
-        <Recetas userRole={cleanRole} />
-      ) : currentModule === 'produccion' ? (/* ← Sincronizado con MENU_ITEMS */
-        <Produccion userRole={cleanRole} />
+        <ErrorBoundary moduleName="Recetario">
+          <Recetas userRole={cleanRole} />
+        </ErrorBoundary>
+      ) : currentModule === 'produccion' ? (
+        <ErrorBoundary moduleName="Producción y Lotes">
+          <Produccion userRole={cleanRole} />
+        </ErrorBoundary>
+      ) : currentModule === 'analisis' ? (
+        <ErrorBoundary moduleName="Análisis de Datos">
+          <AnalisisDatos />
+        </ErrorBoundary>
       ) : (
         <div className="bg-white/80 border border-[#c18276]/20 rounded-2xl p-12 text-center max-w-xl mx-auto shadow-sm mt-12 animate-fadeIn">
           <div className="w-14 h-14 bg-[#c18276]/10 rounded-xl flex items-center justify-center text-xl mx-auto mb-5 text-[#4a1521] border border-[#c18276]/20">

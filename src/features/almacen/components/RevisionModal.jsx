@@ -3,6 +3,7 @@
    [SKILL_ACTIVO]: UI-UX-PRO-MAX — Rediseño editorial Morae v3
 */
 import { CheckCircle2, PackageSearch, X } from 'lucide-react';
+import { useModalAccesible } from '@/shared/hooks/useModalAccesible';
 
 export function RevisionModal({
   isOpen,
@@ -12,6 +13,7 @@ export function RevisionModal({
   onAccion,
   onClose,
 }) {
+  const { containerRef, titleId } = useModalAccesible(isOpen, onClose);
   if (!isOpen || !insumo) return null;
 
   return (
@@ -21,6 +23,10 @@ export function RevisionModal({
       onClick={onClose}
     >
       <div
+        ref={containerRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
         className="card-morae w-full max-w-sm morae-scale-up"
         onClick={e => e.stopPropagation()}
       >
@@ -40,6 +46,7 @@ export function RevisionModal({
           </span>
           <div className="flex-1 min-w-0">
             <h3
+              id={titleId}
               className="font-serif text-lg leading-tight"
               style={{ color: 'var(--morae-espresso)' }}
             >
@@ -118,7 +125,7 @@ export function RevisionModal({
                 Necesito actualizar stock
               </p>
               <p className="text-xs mt-0.5" style={{ color: 'var(--morae-text-muted)' }}>
-                Abre el formulario de edición para registrar una nueva compra.
+                Abre el formulario de nueva compra para registrar el stock disponible.
               </p>
             </div>
           </button>

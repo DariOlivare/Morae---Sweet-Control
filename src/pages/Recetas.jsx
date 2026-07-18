@@ -1,15 +1,37 @@
 /* [FILE]: src/pages/Recetas.jsx
    [ROLE_STATE]: /FRONTEND
-   [SKILL_ACTIVO]: UI-UX-PRO-MAX — Rediseño editorial Morae v3
+   [SKILL_ACTIVO]: CodeReview — DT-PAGINACION-RECETARIO: filtro/búsqueda movidos a server-side, agrega PaginacionMorae
 */
-import { useEffect, useState, useMemo } from 'react';
+/**
+ * SWEET CONTROL - CORE ARCHITECT
+ * ------------------------------------------------------------
+ * ✨ NOTA FRONTEND: recetasFiltradas (useMemo con searchTerm/catFiltro
+ * sobre el array completo) DESAPARECE — el servidor ya entrega
+ * recetas filtradas y paginadas. searchTerm se debounce (300ms) antes
+ * de propagarse. totalRecetas/recetasProducibles/costoPromedio ya no
+ * se calculan con useMemo local — vienen de useRecetas().metricas.
+ * ------------------------------------------------------------
+ */
+import { useState, useEffect } from 'react';
 import PropTypes from 'prop-types';
-import { BookOpen, Box, DollarSign, Search, Sparkles, X } from 'lucide-react';
+import { Search, Sparkles, X } from 'lucide-react';
 import {
   useRecetas, useRecetaWizard, useSimulador,
-  RecetaCard, WizardDrawer, SimularModal,
-  CATEGORIAS_RECETA,
+  WizardDrawer, SimularModal,
 } from '@/features/recetario';
+import { BannerBorradorPendiente } from '@/features/recetario/components/BannerBorradorPendiente';
+import { ModalNombrarVariante }    from '@/features/recetario/components/ModalNombrarVariante';
+import { KpisRecetario }           from '@/features/recetario/components/KpisRecetario';
+import { TabsFiltroRecetario }     from '@/features/recetario/components/TabsFiltroRecetario';
+import { GridRecetas }             from '@/features/recetario/components/GridRecetas';
+import { PaginacionMorae }         from '@/shared/components/PaginacionMorae';
+import { useDebounce }             from '@/shared/hooks/useDebounce';
+import { TAMANO_PAGINA_RECETARIO } from '@/features/recetario/constants';
+import { useInsumoForm, InsumoDrawer } from '@/features/almacen';
+import { ModalInspiracion }        from '@/features/recetario/components/ModalInspiracion';
+import { useInspiracionIA }        from '@/features/recetario/hooks/useInspiracionIA';
+import { ModalVistaPreviaIdea } from '@/features/recetario/components/ModalVistaPreviaIdea';
+
 
 const fechaEyebrow = new Date()
   .toLocaleDateString('es-CO', { day: 'numeric', month: 'long' })
@@ -17,14 +39,22 @@ const fechaEyebrow = new Date()
 
 export default function Recetas({ userRole = 'operador' }) {
 
-  const { recetas, insumos, loading, actionLoading, cargarDatos, handleEliminar } = useRecetas();
+  const {
+    recetas, totalFiltrado, insumos, loading, actionLoading,
+    metricas, metricasLoading,
+    pagina, setPagina, setBusqueda, categoria, setCategoria,
+    cargarDatos, handleEliminar,
+  } = useRecetas();
 
   const {
     isDrawerOpen, wizardEtapa, form, modoEdicion, borrador, actionLoading: wizardLoading,
+    hayVarianteDetectada,
     abrirNuevo, abrirEdicion, reanudarBorrador, cerrarDrawer, limpiarBorrador,
     avanzarEtapa, retrocederEtapa,
     handleFormChange, agregarIngrediente, actualizarCantidadIng, eliminarIngrediente,
-    handleGuardar,
+    handleGuardar, handleCrearVariante, handleImagenUpload: handleImagenUploadWizard,
+    sugiriendoIA, sugerenciaPendiente,
+    solicitarSugerenciaIA, confirmarSobrescrituraIA, cancelarSobrescrituraIA,
   } = useRecetaWizard({ cargarDatos });
 
   const {
@@ -32,25 +62,80 @@ export default function Recetas({ userRole = 'operador' }) {
     abrirSimulador, cerrarSimulador, setCantidadSim, handleSimular,
   } = useSimulador();
 
-  useEffect(() => { cargarDatos(); }, [cargarDatos]);
+  const [isNombrarVarianteOpen, setIsNombrarVarianteOpen] = useState(false);
 
-  const [searchTerm, setSearchTerm] = useState('');
-  const [catFiltro,  setCatFiltro]  = useState('Todos');
+  const handleConfirmarVariante = async (nuevoNombre) => {
+    const ok = await handleCrearVariante(nuevoNombre);
+    if (ok) setIsNombrarVarianteOpen(false);
+  };
+
+  const [isInspiracionOpen, setIsInspiracionOpen] = useState(false);
+  const [ideaEnPreview, setIdeaEnPreview]         = useState(null);
+  const {
+    filtros: filtrosInspiracion, handleFiltroChange: handleFiltroInspiracionChange,
+    ideas: ideasInspiracion, generando: generandoIdeas,
+    generarIdeas, resetInspiracion,
+  } = useInspiracionIA();
+
+  const cerrarInspiracion = () => {
+    setIsInspiracionOpen(false);
+    setIdeaEnPreview(null);
+    resetInspiracion();
+  };
+
+  // Abre la vista previa de una idea específica (dispara matching + imagen ahí, no antes)
+  const handleVerVistaPrevia = (idea) => setIdeaEnPreview(idea);
+
+  // Exportar: abre el wizard normal, pre-llena metadatos, agrega SOLO
+  // los ingredientes que coincidieron con insumos reales del catálogo
+  // ya cargado (insumos, de useRecetas) — mismas funciones del wizard
+  // ya existentes, sin tocar useRecetaWizard.js.
+  const handleExportarIdea = (idea, ingredientesEscalados, cantidadDeseada) => {
+    abrirNuevo();
+    handleFormChange('nombre', idea.nombre);
+    handleFormChange('categoria', idea.categoria);
+    handleFormChange('cantidadBase', String(cantidadDeseada));
+    handleFormChange('preparacion', idea.preparacion);
+
+    ingredientesEscalados
+      .filter(ing => ing.match)
+      .forEach(ing => {
+        const insumoReal = insumos.find(i => i.id === ing.match.id);
+        if (!insumoReal) return; // fail-safe — no debería pasar, pero no rompe el flujo
+        agregarIngrediente(insumoReal);
+        actualizarCantidadIng(insumoReal.id, String(ing.cantidad_escalada));
+      });
+
+    cerrarInspiracion();
+  };
+  
+  // Instancia aislada, solo para creación cruzada desde el wizard (DT-15).
+  const {
+    form: formInsumoNuevo,
+    isFormOpen: isInsumoDrawerOpen,
+    typosugerencia: typoInsumoNuevo,
+    actionLoading: insumoNuevoLoading,
+    sugerenciasFiltradas: sugerenciasInsumoNuevo,
+    seleccionarSugerencia: seleccionarSugerenciaInsumoNuevo,
+    openCreate: abrirCreacionInsumo,
+    closeForm: cerrarCreacionInsumo,
+    handleInputChange: handleInputChangeInsumoNuevo,
+    handleIconoSelect: handleIconoSelectInsumoNuevo,
+    handleSubmit: handleSubmitInsumoNuevo,
+    dismissTypo: dismissTypoInsumoNuevo,
+    pendienteConfirmacion: pendienteConfirmacionInsumoNuevo,
+    setPendienteConfirmacion: setPendienteConfirmacionInsumoNuevo,
+  } = useInsumoForm({
+    insumos,
+    fetchInsumos: cargarDatos,
+    userRole,
+  });
+
+  const [searchInput, setSearchInput] = useState('');
+  const searchDebounced = useDebounce(searchInput, 300);
+  useEffect(() => { setBusqueda(searchDebounced); }, [searchDebounced, setBusqueda]);
+
   const [hoveredTab, setHoveredTab] = useState(null);
-
-  const recetasFiltradas = useMemo(() =>
-    recetas.filter(r =>
-      r.nombre.toLowerCase().includes(searchTerm.toLowerCase()) &&
-      (catFiltro === 'Todos' || r.categoria === catFiltro)
-    ), [recetas, searchTerm, catFiltro]);
-
-  const totalRecetas       = recetas.length;
-  const recetasProducibles = recetas.filter(r => r.es_producible).length;
-  const costoPromedio      = useMemo(() =>
-    recetas.length > 0
-      ? recetas.reduce((acc, r) => acc + (parseFloat(r.costo_por_unidad) || 0), 0) / recetas.length
-      : 0
-  , [recetas]);
 
   return (
     <div className="min-h-screen">
@@ -61,7 +146,7 @@ export default function Recetas({ userRole = 'operador' }) {
           <div>
             <p className="eyebrow-morae mb-1">Colección · {fechaEyebrow}</p>
             <h1
-              className="font-serif text-3xl leading-tight sm:text-4xl"
+              className="font-playfair text-3xl leading-tight sm:text-4xl"
               style={{ color: 'var(--morae-espresso)' }}
             >
               Recetario Maestro
@@ -80,21 +165,19 @@ export default function Recetas({ userRole = 'operador' }) {
               />
               <span className="sr-only">Buscar receta</span>
               <input
-                value={searchTerm}
-                onChange={e => setSearchTerm(e.target.value)}
+                value={searchInput}
+                onChange={e => setSearchInput(e.target.value)}
                 placeholder="Buscar receta..."
                 className="input-morae w-full transition-all"
-                style={{ 
-                  paddingLeft: 22, 
-                  paddingRight: searchTerm ? 24 : 8 // Evita que el texto se esconda detrás de la X
+                style={{
+                  paddingLeft: 22,
+                  paddingRight: searchInput ? 24 : 8
                 }}
               />
-              
-              {/* Botón X Condicional */}
-              {searchTerm && (
+              {searchInput && (
                 <button
                   type="button"
-                  onClick={() => setSearchTerm('')}
+                  onClick={() => setSearchInput('')}
                   className="absolute right-0 top-1/2 -translate-y-1/2 p-1 rounded-full opacity-60 hover:opacity-100 transition-opacity"
                   style={{ color: 'var(--morae-text-muted)' }}
                 >
@@ -103,17 +186,12 @@ export default function Recetas({ userRole = 'operador' }) {
               )}
             </label>
             <button
-              type="button" disabled
-              className="relative flex items-center gap-2 px-3.5 py-2 rounded text-xs font-medium opacity-50 cursor-not-allowed shrink-0"
-              style={{ border: '1px solid var(--morae-border)', color: 'var(--morae-text-muted)' }}
+              type="button"
+              onClick={() => setIsInspiracionOpen(true)}
+              className="relative flex items-center gap-2 px-3.5 py-2 rounded text-xs font-medium shrink-0 transition-colors"
+              style={{ border: '1px solid var(--morae-border)', color: 'var(--morae-terracota)' }}
             >
               <Sparkles size={14} strokeWidth={1.8} /> Inspiración
-              <span
-                className="absolute -top-2 -right-2 px-1.5 py-0.5 text-[8px] font-bold rounded-full uppercase"
-                style={{ backgroundColor: 'var(--morae-terracota)', color: 'white' }}
-              >
-                Pronto
-              </span>
             </button>
             <button
               type="button"
@@ -126,162 +204,62 @@ export default function Recetas({ userRole = 'operador' }) {
         </div>
       </header>
 
-      {/* ── Banner borrador pendiente ─────────────────────── */}
-      {borrador && !isDrawerOpen && (
-        <div className="px-6 sm:px-10 lg:px-14 mb-6">
-          <div
-            className="flex items-center justify-between gap-4 p-4 rounded-md morae-enter"
-            style={{ backgroundColor: 'var(--morae-warning-bg)', border: '1px solid var(--morae-warning-border)' }}
-          >
-            <div>
-              <p className="text-sm font-semibold" style={{ color: 'var(--morae-warning-text)' }}>
-                Tienes una receta pendiente por terminar
-              </p>
-              <p className="text-xs mt-0.5" style={{ color: 'var(--morae-warning-text)', opacity: 0.8 }}>
-                &ldquo;{borrador.nombre || 'Sin nombre aún'}&rdquo; — Etapa {borrador._etapa || 1} de 4
-              </p>
-            </div>
-            <div className="flex gap-2 shrink-0">
-              <button
-                type="button" onClick={limpiarBorrador}
-                className="text-xs font-medium px-3 py-1.5 rounded transition-colors"
-                style={{ border: '1px solid var(--morae-warning-border)', color: 'var(--morae-warning-text)' }}
-              >
-                Descartar
-              </button>
-              <button
-                type="button" onClick={reanudarBorrador}
-                className="text-xs font-medium px-3 py-1.5 rounded transition-colors"
-                style={{ backgroundColor: 'var(--morae-warning-text)', color: 'white' }}
-              >
-                Continuar
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <BannerBorradorPendiente
+        borrador={!isDrawerOpen ? borrador : null}
+        onDescartar={limpiarBorrador}
+        onContinuar={reanudarBorrador}
+      />
 
-      {/* ── KPIs border-left ───────────────────────────────── */}
-      <section
-        className="morae-enter morae-enter-delay-1 grid grid-cols-1 gap-8 px-6 pb-10 pt-2 sm:grid-cols-3 sm:px-10 lg:px-14"
-        aria-label="Resumen de recetas"
-      >
-        {[
-          { label: 'Recetas en carta',     valor: totalRecetas, destacado: true },
-          { label: 'Producibles ahora',    valor: `${recetasProducibles} / ${totalRecetas}` },
-          { label: 'Costo prom. unitario', valor: `$${costoPromedio.toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` },
-        ].map(kpi => (
-          <div
-            key={kpi.label}
-            className="relative py-2 pl-6 transition-all"
-            style={{ borderLeft: kpi.destacado ? '2px solid var(--morae-terracota)' : '2px solid var(--morae-border)' }}
-            onMouseEnter={e => e.currentTarget.style.borderLeftColor = 'var(--morae-terracota)'}
-            onMouseLeave={e => e.currentTarget.style.borderLeftColor = kpi.destacado ? 'var(--morae-terracota)' : 'var(--morae-border)'}
-          >
-            <p className="data-label-morae mb-1">{kpi.label}</p>
-            <p className="font-serif text-4xl sm:text-5xl" style={{ color: 'var(--morae-espresso)' }}>
-              {kpi.valor}
-            </p>
-          </div>
-        ))}
-      </section>
+      <ModalInspiracion
+        isOpen={isInspiracionOpen}
+        onClose={cerrarInspiracion}
+        filtros={filtrosInspiracion}
+        onFiltroChange={handleFiltroInspiracionChange}
+        ideas={ideasInspiracion}
+        generando={generandoIdeas}
+        onGenerar={generarIdeas}
+        onVerVistaPrevia={handleVerVistaPrevia}
+      />
 
-      {/* ── Filtros: search + pills ───────────────────────── */}
-      <section className="morae-enter morae-enter-delay-2 px-6 sm:px-10 lg:px-14 mb-8">
-        <div
-          className="flex gap-7 overflow-x-auto no-scrollbar pb-px"
-          style={{ borderBottom: '1px solid var(--morae-border)' }}
-          role="tablist"
-        >
-          {CATEGORIAS_RECETA.map(cat => {
-            const activa = catFiltro === cat;
-            const isHovered = hoveredTab === cat; // Evalúa el hover individual
-            
-            return (
-              <button
-                key={cat}
-                type="button"
-                role="tab"
-                aria-selected={activa}
-                onClick={() => setCatFiltro(cat)}
-                onMouseEnter={() => setHoveredTab(cat)} // Disparadores de evento
-                onMouseLeave={() => setHoveredTab(null)}
-                className="relative shrink-0 pb-4 transition-colors duration-200"
-                style={{
-                  fontSize:      11,
-                  fontWeight:    500,
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.14em',
-                  color:         activa || isHovered
-                    ? 'var(--morae-espresso)'
-                    : 'var(--morae-text-muted)',
-                }}
-              >
-                {cat}
-                {/* Underline animado con previsualización al 35% */}
-                <span
-                  className="absolute left-0 right-0 transition-all duration-300"
-                  style={{
-                    bottom:          -1,
-                    height:          1,
-                    backgroundColor: 'var(--morae-espresso)',
-                    transform:       activa ? 'scaleX(1)' : isHovered ? 'scaleX(0.35)' : 'scaleX(0)',
-                    opacity:         activa ? 1 : isHovered ? 0.4 : 0,
-                    transformOrigin: 'left',
-                    transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
-                  }}
-                />
-              </button>
-            );
-          })}
-        </div>
-      </section>
+      <ModalVistaPreviaIdea
+        idea={ideaEnPreview}
+        onCerrar={() => setIdeaEnPreview(null)}
+        onExportar={handleExportarIdea}
+      />
 
-      {/* ── Grid de recetas ───────────────────────────────── */}
-      <section className="px-6 pb-20 sm:px-10 lg:px-14">
-        {loading ? (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {[...Array(4)].map((_, i) => (
-              <div key={i} className="card-morae flex animate-pulse" style={{ height: 140 }}>
-                <div style={{ width: 132, backgroundColor: 'var(--morae-secondary)' }} />
-                <div className="flex-1 p-4 space-y-2">
-                  <div className="h-4 rounded w-2/3" style={{ backgroundColor: 'var(--morae-border)' }} />
-                  <div className="h-3 rounded w-1/3" style={{ backgroundColor: 'var(--morae-border-soft)' }} />
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : recetasFiltradas.length === 0 ? (
-          <div
-            className="grid place-items-center text-center"
-            style={{ minHeight: 280, borderTop: '1px solid var(--morae-border)', borderBottom: '1px solid var(--morae-border)' }}
-          >
-            <div>
-              <p className="font-serif text-2xl mb-2" style={{ color: 'var(--morae-espresso)' }}>
-                {searchTerm || catFiltro !== 'Todos' ? 'Sin coincidencias' : 'El recetario está vacío'}
-              </p>
-              <p className="text-sm" style={{ color: 'var(--morae-text-muted)' }}>
-                {searchTerm || catFiltro !== 'Todos' ? 'Prueba otra búsqueda o categoría.' : 'Crea tu primera receta.'}
-              </p>
-            </div>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {recetasFiltradas.map((receta, index) => (
-              <div key={receta.id} className="morae-enter" style={{ animationDelay: `${index * 60}ms` }}>
-                <RecetaCard
-                  receta={receta}
-                  userRole={userRole}
-                  actionLoading={actionLoading}
-                  onEdit={abrirEdicion}
-                  onSimular={abrirSimulador}
-                  onDelete={handleEliminar}
-                />
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
+      <KpisRecetario
+        totalRecetas={metricas?.total_recetas ?? 0}
+        recetasProducibles={metricas?.recetas_producibles ?? 0}
+        costoPromedio={metricas?.costo_promedio ?? 0}
+        loading={metricasLoading}
+      />
+
+      <TabsFiltroRecetario
+        catFiltro={categoria}
+        onSeleccionar={setCategoria}
+        hoveredTab={hoveredTab}
+        onHoverTab={setHoveredTab}
+      />
+
+      <GridRecetas
+        loading={loading}
+        recetasFiltradas={recetas}
+        searchTerm={searchInput}
+        catFiltro={categoria}
+        userRole={userRole}
+        actionLoading={actionLoading}
+        onEdit={abrirEdicion}
+        onSimular={abrirSimulador}
+        onDelete={handleEliminar}
+      />
+
+      <PaginacionMorae
+        pagina={pagina}
+        tamanoPagina={TAMANO_PAGINA_RECETARIO}
+        total={totalFiltrado}
+        onCambiarPagina={setPagina}
+        loading={loading}
+      />
 
       <WizardDrawer
         isOpen={isDrawerOpen}
@@ -298,6 +276,23 @@ export default function Recetas({ userRole = 'operador' }) {
         onActualizarIng={actualizarCantidadIng}
         onEliminarIng={eliminarIngrediente}
         onGuardar={handleGuardar}
+        onImagenUpload={handleImagenUploadWizard}
+        sugiriendoIA={sugiriendoIA}
+        sugerenciaPendiente={sugerenciaPendiente}
+        onSolicitarSugerenciaIA={solicitarSugerenciaIA}
+        onConfirmarSobrescrituraIA={confirmarSobrescrituraIA}
+        onCancelarSobrescrituraIA={cancelarSobrescrituraIA}
+        onAbrirCreacionInsumo={abrirCreacionInsumo}
+        hayVarianteDetectada={hayVarianteDetectada}
+        onAbrirNombrarVariante={() => setIsNombrarVarianteOpen(true)}
+      />
+
+      <ModalNombrarVariante
+        isOpen={isNombrarVarianteOpen}
+        nombreOriginal={form.nombre}
+        loading={wizardLoading}
+        onConfirmar={handleConfirmarVariante}
+        onCancelar={() => setIsNombrarVarianteOpen(false)}
       />
 
       <SimularModal
@@ -311,9 +306,34 @@ export default function Recetas({ userRole = 'operador' }) {
         onClose={cerrarSimulador}
       />
 
+      {/* InsumoDrawer flotante — z-[60] sobre WizardDrawer (z-50) */}
+      <div className="relative" style={{ zIndex: 60 }}>
+        <InsumoDrawer
+          isOpen={isInsumoDrawerOpen}
+          form={formInsumoNuevo}
+          onInputChange={handleInputChangeInsumoNuevo}
+          onIconoSelect={handleIconoSelectInsumoNuevo}
+          onSubmit={handleSubmitInsumoNuevo}
+          onClose={cerrarCreacionInsumo}
+          typosugerencia={typoInsumoNuevo}
+          onDismissTypo={dismissTypoInsumoNuevo}
+          sugerenciasFiltradas={sugerenciasInsumoNuevo}
+          onSeleccionarSugerencia={seleccionarSugerenciaInsumoNuevo}
+          actionLoading={insumoNuevoLoading}
+          pendienteConfirmacion={pendienteConfirmacionInsumoNuevo}
+          onCancelarConfirmacion={() => setPendienteConfirmacionInsumoNuevo(false)}
+        />
+      </div>
+
     </div>
   );
 }
 
 Recetas.propTypes = { userRole: PropTypes.string };
-/* [END OF MODIFICATION]: Recetas.jsx v3 — editorial, lógica preservada */
+/* [END OF MODIFICATION]: Recetas.jsx — DT-PAGINACION-RECETARIO.
+   recetasFiltradas ya no se calcula con useMemo (viene paginado del
+   servidor), catFiltro/setCatFiltro locales reemplazados por
+   categoria/setCategoria del hook (resetea página al cambiar), KPIs
+   alimentados por metricas (RPC global), agrega <PaginacionMorae>.
+   hayVarianteDetectada/handleCrearVariante del wizard intactos — sin
+   tocar esa lógica en este cambio. */

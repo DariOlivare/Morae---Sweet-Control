@@ -1,22 +1,42 @@
 /* [FILE]: src/features/recetario/hooks/useRecetaWizard.js
    [ROLE_STATE]: /FRONTEND
-   [SKILL_ACTIVO]: Ninguno
+   [SKILL_ACTIVO]: BugFix — reemplaza useRef por useState (React 19 no permite leer ref.current durante render/useMemo)
 */
-/**
- * @module recetario/hooks/useRecetaWizard
- * @description Gestiona el estado del wizard de 4 etapas para
- * crear y editar recetas. Incluye borradores en sessionStorage.
- *
- * @param {{ cargarDatos: Function }} deps
- */
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { useToast } from '@/shared/components/Toast';
-import { registrarReceta, actualizarMetadatosReceta } from '@/services/recetasService';
-import { FORM_INICIAL, BORRADOR_KEY } from '../constants';
+import {
+  registrarReceta, actualizarMetadatosReceta, subirImagenReceta,
+  fetchIngredientesReceta, convertirVarianteReceta,
+} from '@/services/recetasService';
+import { FORM_INICIAL } from '../constants';
+import { useBorradorReceta } from './useBorradorReceta';
+import { useSugerenciaIA } from './useSugerenciaIA';
+import { parseSupabaseError } from '@/shared/utils/parseSupabaseError';
+import {
+  agregarIngrediente as agregarIngredientePuro,
+  actualizarCantidadIngrediente,
+  eliminarIngrediente as eliminarIngredientePuro,
+  normalizarIngredientesEdicion,
+} from '../utils/wizardIngredientes';
+import { hayDiferenciaIngredientes } from '../utils/diffVarianteReceta';
 
-const guardarBorrador = (formData, etapa) => {
-  try { sessionStorage.setItem(BORRADOR_KEY, JSON.stringify({ ...formData, _etapa: etapa })); }
-  catch { /* ignorar */ }
+export const validarRequisitosEtapa = (etapa, form) => {
+  if (etapa === 1) {
+    if (!form.nombre.trim() || form.nombre.trim().length < 3)
+      return 'El nombre debe tener al menos 3 caracteres.';
+    if (!form.cantidadBase || parseFloat(form.cantidadBase) <= 0)
+      return 'La cantidad base debe ser mayor a cero.';
+  }
+  if (etapa === 2) {
+    if (form.ingredientes.length === 0)
+      return 'Agrega al menos un ingrediente antes de continuar.';
+    const ingredienteSinCantidad = form.ingredientes.find(
+      ing => !ing.cantidad_requerida || parseFloat(ing.cantidad_requerida) <= 0
+    );
+    if (ingredienteSinCantidad)
+      return `Falta la cantidad de "${ingredienteSinCantidad.nombre}".`;
+  }
+  return null;
 };
 
 export const useRecetaWizard = ({ cargarDatos }) => {
@@ -25,27 +45,29 @@ export const useRecetaWizard = ({ cargarDatos }) => {
   const [form, setForm]                         = useState(FORM_INICIAL);
   const [modoEdicion, setModoEdicion]           = useState(false);
   const [recetaEditandoId, setRecetaEditandoId] = useState(null);
-  const [borrador, setBorrador]                 = useState(() => {
-    try { const r = sessionStorage.getItem(BORRADOR_KEY); return r ? JSON.parse(r) : null; }
-    catch { return null; }
-  });
-  const [actionLoading, setActionLoading] = useState(false);
+  const [actionLoading, setActionLoading]       = useState(false);
   const { toast } = useToast();
 
-  // ── BORRADOR ──────────────────────────────────────────────────
-  const limpiarBorrador = useCallback(() => {
-    try { sessionStorage.removeItem(BORRADOR_KEY); } catch { /* ignorar */ }
-    setBorrador(null);
-  }, []);
+  // Snapshot de ingredientes ORIGINALES al entrar en edición — state
+  // (no ref: React 19 no permite leer ref.current durante render, y
+  // hayVarianteDetectada necesita leer este valor dentro de un useMemo).
+  const [recetaOriginalIngredientes, setRecetaOriginalIngredientes] = useState([]);
 
-  // ── APERTURA ──────────────────────────────────────────────────
+  const { borrador, guardarBorrador, limpiarBorrador } = useBorradorReceta();
+
+  const {
+    sugiriendoIA, sugerenciaPendiente,
+    solicitarSugerenciaIA, confirmarSobrescrituraIA, cancelarSobrescrituraIA,
+  } = useSugerenciaIA({ modoEdicion, recetaEditandoId, form, setForm });
+
   const abrirNuevo = useCallback(() => {
     setModoEdicion(false); setRecetaEditandoId(null);
+    setRecetaOriginalIngredientes([]);
     setForm(FORM_INICIAL); setWizardEtapa(1);
     setIsDrawerOpen(true);
   }, []);
 
-  const abrirEdicion = useCallback((receta) => {
+  const abrirEdicion = useCallback(async (receta) => {
     setModoEdicion(true); setRecetaEditandoId(receta.id);
     setForm({
       nombre:           receta.nombre,
@@ -56,8 +78,19 @@ export const useRecetaWizard = ({ cargarDatos }) => {
       cantidadBase:     receta.cantidad_base?.toString() || '',
       preparacion:      receta.preparacion || '',
       ingredientes:     [],
+      imagenUrl:        receta.imagen_url || null,
     });
+    setRecetaOriginalIngredientes([]);
     setWizardEtapa(1); setIsDrawerOpen(true);
+
+    try {
+      const filas = await fetchIngredientesReceta(receta.id);
+      const ingredientesNormalizados = normalizarIngredientesEdicion(filas);
+      setRecetaOriginalIngredientes(ingredientesNormalizados);
+      setForm(prev => ({ ...prev, ingredientes: ingredientesNormalizados }));
+    } catch (err) {
+      console.error('[useRecetaWizard] No se pudieron cargar los ingredientes de la receta:', err.message);
+    }
   }, []);
 
   const reanudarBorrador = useCallback(() => {
@@ -65,6 +98,7 @@ export const useRecetaWizard = ({ cargarDatos }) => {
     const { _etapa, ...formData } = borrador;
     setForm(formData); setWizardEtapa(_etapa || 1);
     setModoEdicion(false); setRecetaEditandoId(null);
+    setRecetaOriginalIngredientes([]);
     setIsDrawerOpen(true);
   }, [borrador]);
 
@@ -72,18 +106,12 @@ export const useRecetaWizard = ({ cargarDatos }) => {
     setIsDrawerOpen(false); setWizardEtapa(1);
   }, []);
 
-  // ── NAVEGACIÓN ────────────────────────────────────────────────
-  const validarEtapa = useCallback((etapa) => {
-    if (etapa === 1) {
-      if (!form.nombre.trim() || form.nombre.trim().length < 3)
-        return 'El nombre debe tener al menos 3 caracteres.';
-      if (!form.cantidadBase || parseFloat(form.cantidadBase) <= 0)
-        return 'La cantidad base debe ser mayor a cero.';
-    }
-    if (etapa === 2 && form.ingredientes.length === 0)
-      return 'Agrega al menos un ingrediente antes de continuar.';
-    return null;
-  }, [form]);
+  const hayVarianteDetectada = useMemo(() => {
+    if (!modoEdicion) return false;
+    return hayDiferenciaIngredientes(recetaOriginalIngredientes, form.ingredientes);
+  }, [modoEdicion, recetaOriginalIngredientes, form.ingredientes]);
+
+  const validarEtapa = useCallback((etapa) => validarRequisitosEtapa(etapa, form), [form]);
 
   const avanzarEtapa = useCallback(() => {
     const err = validarEtapa(wizardEtapa);
@@ -91,46 +119,26 @@ export const useRecetaWizard = ({ cargarDatos }) => {
     const siguiente = wizardEtapa + 1;
     guardarBorrador(form, siguiente);
     setWizardEtapa(siguiente);
-  }, [wizardEtapa, form, validarEtapa, toast]);
+  }, [wizardEtapa, form, validarEtapa, guardarBorrador, toast]);
 
   const retrocederEtapa = useCallback(() =>
     setWizardEtapa(e => Math.max(1, e - 1)), []);
 
-  // ── FORM HANDLERS ─────────────────────────────────────────────
   const handleFormChange = useCallback((campo, valor) =>
     setForm(prev => ({ ...prev, [campo]: valor })), []);
 
   const agregarIngrediente = useCallback((insumo) => {
-    setForm(prev => {
-      if (prev.ingredientes.find(i => i.insumo_id === insumo.id)) return prev;
-      return {
-        ...prev,
-        ingredientes: [...prev.ingredientes, {
-          insumo_id:          insumo.id,
-          nombre:             insumo.nombre,
-          icono:              insumo.icono,
-          unidad_medida:      insumo.unidad_medida,
-          cantidad_requerida: '',
-          stock_disponible:   insumo.cantidad_comprada,
-        }],
-      };
-    });
+    setForm(prev => ({ ...prev, ingredientes: agregarIngredientePuro(prev.ingredientes, insumo) }));
   }, []);
 
-  const actualizarCantidadIng = useCallback((insumoId, valor) =>
-    setForm(prev => ({
-      ...prev,
-      ingredientes: prev.ingredientes.map(i =>
-        i.insumo_id === insumoId ? { ...i, cantidad_requerida: valor } : i),
-    })), []);
+  const actualizarCantidadIng = useCallback((insumoId, valor) => {
+    setForm(prev => ({ ...prev, ingredientes: actualizarCantidadIngrediente(prev.ingredientes, insumoId, valor) }));
+  }, []);
 
-  const eliminarIngrediente = useCallback((insumoId) =>
-    setForm(prev => ({
-      ...prev,
-      ingredientes: prev.ingredientes.filter(i => i.insumo_id !== insumoId),
-    })), []);
+  const eliminarIngrediente = useCallback((insumoId) => {
+    setForm(prev => ({ ...prev, ingredientes: eliminarIngredientePuro(prev.ingredientes, insumoId) }));
+  }, []);
 
-  // ── SUBMIT ────────────────────────────────────────────────────
   const handleGuardar = useCallback(async (esBorrador = false) => {
     setActionLoading(true);
     try {
@@ -151,18 +159,61 @@ export const useRecetaWizard = ({ cargarDatos }) => {
       await cargarDatos();
       setTimeout(cerrarDrawer, 700);
     } catch (err) {
-      toast.error(err.message);
+      toast.error(parseSupabaseError(err.message, 'recetario'));
     } finally {
       setActionLoading(false);
     }
   }, [modoEdicion, recetaEditandoId, form, cargarDatos, cerrarDrawer, limpiarBorrador, toast]);
 
+  const handleCrearVariante = useCallback(async (nuevoNombre) => {
+    if (!recetaEditandoId) return false;
+    setActionLoading(true);
+    try {
+      await convertirVarianteReceta(recetaEditandoId, nuevoNombre, form.ingredientes);
+      toast.success(`Variante "${nuevoNombre}" creada — la receta original se conservó intacta.`);
+      limpiarBorrador();
+      await cargarDatos();
+      setTimeout(cerrarDrawer, 700);
+      return true;
+    } catch (err) {
+      toast.error(parseSupabaseError(err.message, 'recetario'));
+      return false;
+    } finally {
+      setActionLoading(false);
+    }
+  }, [recetaEditandoId, form.ingredientes, cargarDatos, cerrarDrawer, limpiarBorrador, toast]);
+
+  const subirImagenMorae = useCallback(async (file) => {
+    if (!recetaEditandoId) return;
+    setActionLoading(true);
+    try {
+      const publicUrl = await subirImagenReceta(recetaEditandoId, file);
+      await actualizarMetadatosReceta(recetaEditandoId, { imagenUrl: publicUrl });
+      setForm(prev => ({ ...prev, imagenUrl: publicUrl }));
+      toast.success('Imagen actualizada.');
+      await cargarDatos();
+    } catch (err) {
+      toast.error(err.message || 'Error al subir la imagen.');
+    } finally {
+      setActionLoading(false);
+    }
+  }, [recetaEditandoId, cargarDatos, toast]);
+
   return {
     isDrawerOpen, wizardEtapa, form, modoEdicion, borrador, actionLoading,
+    hayVarianteDetectada,
     abrirNuevo, abrirEdicion, reanudarBorrador, cerrarDrawer, limpiarBorrador,
     avanzarEtapa, retrocederEtapa,
     handleFormChange, agregarIngrediente, actualizarCantidadIng, eliminarIngrediente,
-    handleGuardar,
+    handleGuardar, handleCrearVariante,
+    handleImagenUpload: subirImagenMorae,
+    sugiriendoIA,
+    sugerenciaPendiente,
+    solicitarSugerenciaIA,
+    confirmarSobrescrituraIA,
+    cancelarSobrescrituraIA,
   };
 };
-/* [END OF MODIFICATION]: Hook del wizard de recetas — 4 etapas + borradores */
+/* [END OF MODIFICATION]: useRecetaWizard.js v4 — reemplaza useRef por
+   useState para recetaOriginalIngredientes, resolviendo "Cannot access
+   refs during render" de React 19. Resto de la lógica idéntica a v3. */

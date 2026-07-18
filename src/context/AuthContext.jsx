@@ -2,10 +2,10 @@
    [ROLE_STATE]: /BACKEND
    [SKILL_ACTIVO]: SecurityReview — fix de causa raíz: fetch directo evita el lock contention del SDK
 */
-import { createContext, useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { supabase } from '../backend/supabaseClient';
 
-export const AuthContext = createContext({});
+import { AuthContext } from './authContextObject';
 
 const ROLES_VALIDOS = ['admin', 'operador', 'visor', 'gerente'];
 const dev = (...args) => { if (import.meta.env.DEV) console.log(...args); };

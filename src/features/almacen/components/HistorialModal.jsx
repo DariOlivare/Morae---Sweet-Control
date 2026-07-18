@@ -1,6 +1,6 @@
 /* [FILE]: src/features/almacen/components/HistorialModal.jsx
    [ROLE_STATE]: /FRONTEND
-   [SKILL_ACTIVO]: Ninguno
+   [SKILL_ACTIVO]: Ninguno — integra useModalAccesible (Fase 2 WCAG)
 */
 /**
  * @module almacen/components/HistorialModal
@@ -13,29 +13,45 @@
  * @param {Array}    props.historialData  - filas de insumos_historial
  * @param {Function} props.onClose
  */
+
+import { useModalAccesible } from '@/shared/hooks/useModalAccesible';
+
 export function HistorialModal({ isOpen, nombreInsumo, historialData, onClose }) {
+  // El hook se ejecuta antes del return condicional para cumplir con las Rules of Hooks
+  const { containerRef, titleId } = useModalAccesible(isOpen, onClose);
+
   if (!isOpen) return null;
 
   const badgeColor = (accion) => {
     if (accion === 'REGISTRO')    return 'bg-emerald-50 text-emerald-700 border-emerald-200';
     if (accion === 'SOFT-DELETE') return 'bg-rose-50 text-rose-700 border-rose-200';
+    if (accion === 'COMPRA')      return 'bg-blue-50 text-blue-700 border-blue-200';
+    if (accion === 'CORRECCION')  return 'bg-purple-50 text-purple-700 border-purple-200';
     return 'bg-amber-50 text-amber-700 border-amber-200';
   };
 
   const dotColor = (accion) => {
     if (accion === 'REGISTRO')    return 'bg-emerald-400 ring-emerald-200';
     if (accion === 'SOFT-DELETE') return 'bg-rose-400 ring-rose-200';
+    if (accion === 'COMPRA')      return 'bg-blue-400 ring-blue-200';
+    if (accion === 'CORRECCION')  return 'bg-purple-400 ring-purple-200';
     return 'bg-[#C18276] ring-[#C18276]/30';
   };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#4A1521]/40 backdrop-blur-md animate-fadeIn">
-      <div className="bg-white rounded-2xl border border-[#C18276]/20 w-full max-w-lg shadow-xl overflow-hidden animate-scale-up">
+      <div 
+        ref={containerRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className="bg-white rounded-2xl border border-[#C18276]/20 w-full max-w-lg shadow-xl overflow-hidden animate-scale-up"
+      >
 
         {/* Cabecera */}
         <div className="p-5 border-b border-[#C18276]/10 bg-[#F9F6F0]/40 flex justify-between items-center">
           <div>
-            <h3 className="font-serif font-bold text-base text-[#4A1521]">Historial de Trazabilidad</h3>
+            <h3 id={titleId} className="font-serif font-bold text-base text-[#4A1521]">Historial de Trazabilidad</h3>
             <p className="text-[11px] text-[#C18276] mt-0.5">
               Auditoría inmutable:{' '}
               <span className="font-bold underline">{nombreInsumo}</span>
@@ -121,4 +137,7 @@ export function HistorialModal({ isOpen, nombreInsumo, historialData, onClose })
     </div>
   );
 }
-/* [END OF MODIFICATION]: HistorialModal — timeline de trazabilidad */
+/* [END OF MODIFICATION]: HistorialModal.jsx — integra
+   useModalAccesible. Hook reposicionado antes del early return para
+   respetar Rules of Hooks. Sin cambios visuales ni de comportamiento
+   del timeline. */

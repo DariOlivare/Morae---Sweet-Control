@@ -2,6 +2,7 @@
    [ROLE_STATE]: /FRONTEND
    [SKILL_ACTIVO]: Ninguno
 */
-export { ToastProvider, useToast } from './ToastProvider';
-export { Toast }                   from './Toast';
+export { ToastProvider } from './ToastProvider';
+export { useToast }      from './ToastContext';
+export { Toast }         from './Toast';
 /* [END OF MODIFICATION]: Barrel export de Toast */

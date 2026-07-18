@@ -14,11 +14,11 @@
  *   toast.success('Insumo guardado correctamente.');
  *   toast.error('No se pudo conectar.');
  */
-import { createContext, useCallback, useContext, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Toast } from './Toast';
 
-const ToastContext = createContext(null);
+import { ToastContext } from './ToastContext';
 
 let _idCounter = 0;
 const nextId = () => `toast-${++_idCounter}`;
@@ -65,15 +65,5 @@ export function ToastProvider({ children }) {
       )}
     </ToastContext.Provider>
   );
-}
-
-/**
- * @returns {{ toast: { success, error, warning, info } }}
- * @throws {Error} Si se usa fuera de ToastProvider
- */
-export function useToast() {
-  const ctx = useContext(ToastContext);
-  if (!ctx) throw new Error('[useToast] Debe usarse dentro de <ToastProvider>');
-  return ctx;
 }
 /* [END OF MODIFICATION]: ToastProvider con Portal y API limpia */

@@ -1,21 +1,15 @@
 /* [FILE]: src/pages/Produccion.jsx
    [ROLE_STATE]: /FRONTEND
-   [SKILL_ACTIVO]: CodeReview — DT-MODULARIZACIÓN resuelta: split en 3 tabs + orquestador
+   [SKILL_ACTIVO]: CodeReview — DT-PAGINACION-PRODUCCION: wiring de las 2 vistas paginadas + preview
 */
 /**
  * SWEET CONTROL - CORE ARCHITECT
  * ------------------------------------------------------------
- * ✨ NOTA FRONTEND: Refactor estructural — Produccion.jsx pasó de 223
- *    líneas a este orquestador delgado. Los 3 tabs viven ahora en
- *    features/produccion/components/Produccion/Tab*.jsx. Los 3 hooks
- *    (useCalculadora, useLotes, useAccionesLote) y el useEffect de carga
- *    siguen aquí porque son estado COMPARTIDO entre tabs — no se
- *    duplican ni se mueven a los hijos. Cero cambios de comportamiento;
- *    esto es refactor puro de organización de archivos.
- * 🔐 NOTA BACKEND: userRole llega desde App.jsx (cleanRole) y se propaga
- *    a TabProduccionActiva → LoteCard, preservando el fix de RBAC visual
- *    (admin/operador resuelven lotes vencidos; visor solo visualiza) ya
- *    aplicado y verificado contra resolver_lote_vencido.
+ * ✨ NOTA FRONTEND: onLoteActualizado (pasado a useAccionesLote) ya no
+ * apunta a actualizarLoteLocal (eliminado) — ahora dispara
+ * lotes.cargarDatos() completo tras cualquier venta/resolución, porque
+ * un lote puede cambiar de vista (activos→historial) y un patch local
+ * ya no puede reflejar eso correctamente con datos paginados.
  * ------------------------------------------------------------
  */
 import { useState, useEffect } from 'react';
@@ -46,28 +40,27 @@ export default function Produccion({ userRole = 'visor' }) {
 
   const calculadora = useCalculadora();
   const lotes       = useLotes();
-  const acciones    = useAccionesLote({ onLoteActualizado: lotes.actualizarLoteLocal });
+  const acciones    = useAccionesLote({ onLoteActualizado: lotes.cargarDatos });
 
   useEffect(() => {
-  if (tabActiva === 'calculadora') calculadora.cargarRecetas();
-    lotes.cargarDatos(); // sin condición — los KPIs deben cargar sin importar el tab activo
+    if (tabActiva === 'calculadora') calculadora.cargarRecetas();
+    lotes.cargarDatos();
   }, [tabActiva]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleRegistroExitoso = async (notas) => {
     setModalConfirmOpen(false);
     const resultado = await calculadora.ejecutarRegistroLote(notas);
     if (resultado) {
-      setTabActiva('activa'); // el useEffect ya dispara cargarDatos() al cambiar de tab
+      setTabActiva('activa');
     }
   };
 
   return (
     <div className="min-h-screen">
 
-      {/* Header */}
       <header className="morae-enter px-6 pt-8 pb-6 sm:px-10 lg:px-14">
         <p className="eyebrow-morae mb-1">Producción · {fechaEyebrow}</p>
-        <h1 className="font-serif text-3xl leading-tight sm:text-4xl" style={{ color: 'var(--morae-espresso)' }}>
+        <h1 className="font-playfair text-3xl leading-tight sm:text-4xl" style={{ color: 'var(--morae-espresso)' }}>
           Producción y Lotes
         </h1>
         <p className="mt-1.5 text-sm" style={{ color: 'var(--morae-text-muted)', maxWidth: 460 }}>
@@ -75,12 +68,10 @@ export default function Produccion({ userRole = 'visor' }) {
         </p>
       </header>
 
-      {/* KPIs */}
       <section className="morae-enter morae-enter-delay-1 px-6 sm:px-10 lg:px-14 mb-8">
         <MetricasHeader metricas={lotes.metricas} cargando={lotes.cargando} />
       </section>
 
-      {/* Tabs */}
       <section className="morae-enter morae-enter-delay-2 px-6 sm:px-10 lg:px-14 mb-8">
         <div className="flex gap-7" style={{ borderBottom: '1px solid var(--morae-border)' }}>
           {TABS.map(tab => {
@@ -105,12 +96,11 @@ export default function Produccion({ userRole = 'visor' }) {
         </div>
       </section>
 
-      {/* ── Tabs (contenido) ───────────────────────────────────── */}
       {tabActiva === 'calculadora' && (
         <TabCalculadora
           calculadora={calculadora}
-          lotesActivos={lotes.lotesActivos}
-          cargandoLotes={lotes.cargando}
+          lotesActivos={lotes.preview}
+          cargandoLotes={lotes.cargandoPreview}
           onVerHistorialCompleto={() => setTabActiva('historial')}
           onAbrirSimulacion={() => setModalSimOpen(true)}
           onAbrirConfirmacion={() => setModalConfirmOpen(true)}
@@ -119,21 +109,29 @@ export default function Produccion({ userRole = 'visor' }) {
 
       {tabActiva === 'activa' && (
         <TabProduccionActiva
-          lotesActivos={lotes.lotesActivos}
-          cargando={lotes.cargando}
+          lotesActivos={lotes.activos}
+          cargando={lotes.cargandoActivos}
           userRole={userRole}
           loadingPorLote={acciones.loadingPorLote}
           onVerIngredientes={lotes.cargarIngredientesLote}
           onRegistrarVenta={acciones.handleRegistrarVenta}
           onResolverVencido={acciones.handleResolverVencido}
+          pagina={lotes.paginaActivos}
+          total={lotes.totalActivos}
+          onCambiarPagina={lotes.setPaginaActivos}
         />
       )}
 
       {tabActiva === 'historial' && (
-        <TabHistorial lotesHistorial={lotes.lotesHistorial} cargando={lotes.cargando} />
+        <TabHistorial
+          lotesHistorial={lotes.historial}
+          cargando={lotes.cargandoHistorial}
+          pagina={lotes.paginaHistorial}
+          total={lotes.totalHistorial}
+          onCambiarPagina={lotes.setPaginaHistorial}
+        />
       )}
 
-      {/* Modales globales de la Calculadora */}
       <ModalSimulacion
         isOpen={modalSimOpen}
         onClose={() => setModalSimOpen(false)}
@@ -158,7 +156,7 @@ export default function Produccion({ userRole = 'visor' }) {
     </div>
   );
 }
-/* [END OF MODIFICATION]: Produccion.jsx v4 — DT-MODULARIZACIÓN resuelta.
-   223 → ~140 líneas. Lógica de hooks 100% preservada en el orquestador
-   (estado compartido entre tabs); JSX de cada tab vive en su propio
-   archivo bajo el límite de 200 líneas. userRole propagado intacto. */
+/* [END OF MODIFICATION]: Produccion.jsx — pasa lotes.preview a
+   TabCalculadora, lotes.activos + controles de paginación a
+   TabProduccionActiva, lotes.historial + controles a TabHistorial.
+   onLoteActualizado ahora dispara cargarDatos() completo. */

@@ -4,6 +4,7 @@
 */
 import { useState, useCallback } from 'react';
 import { useToast } from '@/shared/components/Toast';
+import { parseSupabaseError } from '@/shared/utils/parseSupabaseError';
 import {
   fetchRecetasActivas, verificarStock,
   calcularCosto, registrarLote,
@@ -28,6 +29,40 @@ function guardarSimulacion(simulacion) {
     localStorage.setItem(STORAGE_KEY_SIMULACIONES, JSON.stringify(nuevas));
   } catch { /* localStorage no disponible — ignorar silenciosamente */ }
 }
+
+// ── Funciones puras de cálculo — sin red, exportadas para test unitario ──
+// Mismo patrón que calcularSimilitud en useInsumoForm.js: extraídas del
+// cuerpo del hook para ser testeables de forma aislada, sin mockear
+// produccionService.js. M05 (Producción) tuvo el mayor historial de bugs
+// de cálculo esta sesión (5 RPCs con el mismo patrón de error) — esta
+// lógica del lado del cliente merece la misma cobertura.
+
+/**
+ * Calcula el precio de venta unitario según el modo activo.
+ * @param {object} params
+ * @param {number} params.costoUnit - costo por unidad (0 si aún no hay datos)
+ * @param {string} params.modo - MODO_PRECIO.PORCENTAJE | MODO_PRECIO.EXACTO
+ * @param {number} params.margenPorcentaje - usado solo en modo PORCENTAJE
+ * @param {string|number} params.precioExacto - usado solo en modo EXACTO
+ * @returns {number} precio unitario redondeado a 2 decimales, nunca NaN
+ */
+export const calcularPrecioUnitario = ({ costoUnit, modo, margenPorcentaje, precioExacto }) => {
+  if (modo === MODO_PRECIO.PORCENTAJE) {
+    return costoUnit > 0
+      ? parseFloat((costoUnit * (1 + margenPorcentaje / 100)).toFixed(2))
+      : 0;
+  }
+  return parseFloat(precioExacto) || 0;
+};
+
+/**
+ * Determina si el stock disponible alcanza para producir el lote.
+ * @param {Array<{alcanza: boolean}>} stockInfo
+ * @returns {boolean} false si stockInfo está vacío (sin datos aún) o si
+ *   algún ingrediente no alcanza
+ */
+export const calcularStockAlcanza = (stockInfo) =>
+  stockInfo.length > 0 && stockInfo.every(i => i.alcanza);
 
 export function useCalculadora() {
   const { toast } = useToast();
@@ -80,7 +115,7 @@ export function useCalculadora() {
     setCostoInfo([]);
     setStockInfo([]);
     await recalcular(receta.id, receta.cantidad_base);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [recalcular]);
 
   const actualizarUnidades = useCallback((valor) => {
     const unidades = Math.max(1, parseInt(valor) || 1);
@@ -92,17 +127,14 @@ export function useCalculadora() {
     setForm(f => ({ ...f, modo }));
   }, []);
 
-  const precioUnitario = (() => {
-    const costoUnit = costoInfo[0]?.costo_por_unidad ?? 0;
-    if (form.modo === MODO_PRECIO.PORCENTAJE) {
-      return costoUnit > 0
-        ? parseFloat((costoUnit * (1 + form.margenPorcentaje / 100)).toFixed(2))
-        : 0;
-    }
-    return parseFloat(form.precioExacto) || 0;
-  })();
+  const precioUnitario = calcularPrecioUnitario({
+    costoUnit:        costoInfo[0]?.costo_por_unidad ?? 0,
+    modo:             form.modo,
+    margenPorcentaje: form.margenPorcentaje,
+    precioExacto:     form.precioExacto,
+  });
 
-  const stockAlcanza = stockInfo.length > 0 && stockInfo.every(i => i.alcanza);
+  const stockAlcanza = calcularStockAlcanza(stockInfo);
 
   const guardarComoSimulacion = useCallback(() => {
     if (!form.receta || costoInfo.length === 0) return;
@@ -143,7 +175,7 @@ export function useCalculadora() {
       setStockInfo([]);
       return resultado;
     } catch (err) {
-      toast.error(err.message ?? 'Error al registrar el lote');
+      toast.error(parseSupabaseError(err.message, 'produccion'));
       return null;
     } finally {
       setRegistrando(false);

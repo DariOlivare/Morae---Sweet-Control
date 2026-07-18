@@ -3,21 +3,26 @@
    [SKILL_ACTIVO]: UI-UX-PRO-MAX — Rediseño editorial Morae v3
 */
 import { useState } from 'react';
+import { useModalAccesible } from '@/shared/hooks/useModalAccesible';
 
 export default function ModalRegistrarVenta({ isOpen, onClose, onConfirmar, lote, loading }) {
   const [cantidad, setCantidad] = useState(1);
+
+  const handleClose = () => { setCantidad(1); onClose(); };
+
+  const { containerRef, titleId } = useModalAccesible(isOpen && !!lote, handleClose);
+
   if (!isOpen || !lote) return null;
 
   const disponibles = lote.unidades_producidas - lote.unidades_vendidas;
   const ingreso      = cantidad * lote.precio_unitario;
   const fmt = (n) => `$${Number(n).toLocaleString('es-CO', { minimumFractionDigits: 0 })}`;
-  const handleClose = () => { setCantidad(1); onClose(); };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm" style={{ backgroundColor: 'rgba(42,27,20,0.30)' }} onClick={handleClose}>
-      <div className="card-morae w-full max-w-sm morae-scale-up" onClick={e => e.stopPropagation()}>
+      <div className="card-morae w-full max-w-sm morae-scale-up" ref={containerRef} role="dialog" aria-modal="true" aria-labelledby={titleId} onClick={e => e.stopPropagation()}>
         <div className="p-5" style={{ borderBottom: '1px solid var(--morae-border-soft)' }}>
-          <h2 className="font-serif text-lg" style={{ color: 'var(--morae-espresso)' }}>Registrar ventas</h2>
+          <h2 id={titleId} className="font-serif text-lg" style={{ color: 'var(--morae-espresso)' }}>Registrar ventas</h2>
           <p className="data-label-morae mt-1">{lote.recetas?.nombre} · {disponibles} und disponibles</p>
         </div>
 
