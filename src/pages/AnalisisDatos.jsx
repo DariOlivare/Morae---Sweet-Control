@@ -1,6 +1,6 @@
 /* [FILE]: src/pages/AnalisisDatos.jsx
    [ROLE_STATE]: /FRONTEND
-   [SKILL_ACTIVO]: Ninguno — cierre de backlog UX #1 (wiring) y #4 (botón refresh)
+   [SKILL_ACTIVO]: BugFix — corrige import roto (InsightIA nunca existió en el barrel real), usa InsightIAButton/InsightIAPanel reales
 */
 import { useState } from 'react';
 import { RefreshCw } from 'lucide-react';
@@ -9,7 +9,7 @@ import {
   SelectorRangoFechas, FiltroCategoria, SelectorVistaGrafico,
   KpisFinancieros, GraficoTendencia, MixCategoria,
   TopRecetasCard, AlertasInventarioCard,
-  ExportarAnalisisButton, InsightIA,
+  ExportarAnalisisButton, InsightIAButton, InsightIAPanel,
   VISTA_GRAFICO_DEFAULT,
 } from '@/features/analisis';
 
@@ -56,6 +56,11 @@ export default function AnalisisDatos() {
                 <RefreshCw size={13} strokeWidth={1.8} className={loading ? 'animate-spin' : ''} />
                 <span className="hidden sm:inline">Actualizar</span>
               </button>
+              <InsightIAButton
+                generando={generando}
+                disabled={loading}
+                onSolicitar={() => solicitarInsight(datos, rangoTexto)}
+              />
               <ExportarAnalisisButton datos={datos} rangoTexto={rangoTexto} />
             </div>
           </div>
@@ -66,11 +71,9 @@ export default function AnalisisDatos() {
           />
           <FiltroCategoria categoria={categoria} onCategoriaChange={setCategoria} />
 
-          <InsightIA
+          <InsightIAPanel
             insight={insight}
             generando={generando}
-            disabled={loading}
-            onSolicitar={() => solicitarInsight(datos, rangoTexto)}
             onLimpiar={limpiarInsight}
           />
         </div>
@@ -124,9 +127,6 @@ export default function AnalisisDatos() {
     </div>
   );
 }
-/* [END OF MODIFICATION]: agrega botón "Actualizar" (recargar, con
-   icono girando durante loading) junto a Exportar, y wirea
-   onSeleccionarCategoria={setCategoria} en MixCategoria — clic en una
-   categoría filtra TODO el dashboard (mismo estado `categoria` que ya
-   usa FiltroCategoria), consistente con la decisión arquitectónica ya
-   tomada de que el filtro de categoría aplica global. */
+/* [END OF MODIFICATION]: import corregido a InsightIAButton/InsightIAPanel
+   (los reales del barrel). InsightIAPanel ahora recibe generando para
+   el shimmer. Resto de la página intacto. */
